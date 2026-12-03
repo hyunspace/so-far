@@ -12,7 +12,7 @@
 
 ## M1. 핵심 데이터/인증/책
 - [x] MVP 스키마 migration(CONTENT + BOOK 1:1, USER_CONTENT, COMMENT.content_id), FK/UQ/CHECK, BOOK 타입만 허용, DB integration tests. (M1-1)
-- [ ] 진도 비교/스포일러 가시성 순수 함수와 경계 테스트. (M1-2)
+- [x] 진도 비교/스포일러 가시성 순수 함수와 경계 테스트. (M1-2)
 - [ ] 내부 USER/identity mapping, 인증 모듈, 개발 전용 모의 인증/스토리지 adapter와 dev seed. 개발 모의 인증 production 차단. (M1-3)
 - [ ] 프로필(`/me`) API. (M1-4)
 - [ ] 도서 검색 API adapter 및 fixture. 실제 공급자 계약/비용/저장 조건 확인 전 외부 호출은 테스트용만. (M1-5)

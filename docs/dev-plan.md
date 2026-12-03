@@ -268,3 +268,15 @@ M0-9는 M1-3에서 인증 설계와 함께 구현한다(위 결정).
   - 새 요구사항(댓글에 작성 당시 판본의 출판사/언어/형식 표시)은 기존 `comments.edition_id` 스냅샷과 `book_editions` 컬럼으로 충족되어 스키마 변경 없음.
 - DB가 아닌 서비스 계층 검증으로 남긴 것(M1-2, M1-6, M1-7, M2-7에서 구현·테스트): `current_page <= total_pages`와 `floor(page*100/total)` 일치, ISBN-13 체크디짓·ISBN-10 변환, `books`↔`contents.content_type='BOOK'` 일치(생성 트랜잭션), 대댓글 깊이 1 제한, "원문 또는 검증 이미지 필수"(이미지는 M3), 판본 변경 시 진도 재확인.
 - 미구현: comment_images/comment_reports/comment_translations/media_uploads(M3). 닉네임 중복은 허용(미확정 정책의 제안값).
+
+### 2026-12-03 — M1-2 진도 비교 및 진도 입력 검증
+
+- 상태: DONE. 브랜치 `feat/backend-foundation`, 커밋 전.
+- 구현 및 변경 파일: `src/lib/progress.ts`(`isAheadOfReader`, `percentFromPage`, `resolveProgress`), `tests/unit/progress.test.ts`(15건), `TASKS.md`.
+- 검증(실행·성공): `npm test` 20건 통과(신규 15건) / `npm run lint`, `npm run typecheck` 통과. `npm run build`와 통합 테스트는 이번 작업에서 미실행(순수 함수만 추가, DB·라우트 변경 없음).
+- 증명한 규칙: 같은 판본 40%/41% 경계, 페이지 우선(같은 40%에서 121p는 숨김·120p는 노출), 다른 판본은 페이지를 무시하고 정수 %로 비교, 한쪽에 페이지가 없으면 % 비교, 0/100 경계, 완독자는 진도 게이트만 해제, 완독 취소 후 낮은 진도에서 게이트 복원, `floor(page*100/total)`과 100%는 마지막 페이지에서만 도달, 소수/NaN/범위 밖 입력 거절, 전체 페이지 수를 모르는 판본의 페이지 모드 거절(`PROGRESS_PAGE_MODE_UNAVAILABLE`).
+- 결정/이유:
+  - 이 함수는 **진도 게이트만** 판정한다. 삭제/관리 숨김/부모 숨김/명시적 reveal·가리기는 M2-4·M2-6의 가시성 서비스가 이 함수 위에 얹는다(범위 밖 기능을 미리 만들지 않음).
+  - PAGE 모드의 퍼센트는 서버가 페이지로부터 계산하며 클라이언트 값을 받지 않는다.
+  - 오류는 예외 대신 `{ ok: false, code }`로 반환해 API의 일관된 에러 코드(M1-4)에 그대로 연결한다.
+- 남은 문제: 에러 코드 문자열은 M1-4에서 API 공통 에러 형식과 맞춘다. 판본 변경 시 진도 재확인은 M1-7(진도 저장 서비스)에서 구현.
