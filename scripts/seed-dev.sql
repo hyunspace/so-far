@@ -32,9 +32,9 @@ on conflict do nothing;
 insert into book_editions
   (id, book_id, title, publisher, language, format, total_pages, source_provider, source_item_id) values
   ('00000000-0000-4000-8000-0000000000e1', '00000000-0000-4000-8000-0000000000c1',
-   '데미안', '개발용 출판사', 'ko', 'PAPER', 320, 'dev-seed', 'demian-paper'),
+   '데미안', '개발용 출판사', 'ko', 'PAPER', 320, 'fixture', 'demian-paper'),
   ('00000000-0000-4000-8000-0000000000e2', '00000000-0000-4000-8000-0000000000c1',
-   'Demian', null, 'en', 'EBOOK', null, 'dev-seed', 'demian-ebook')
+   'Demian', null, 'en', 'EBOOK', null, 'fixture', 'demian-ebook')
 on conflict do nothing;
 
 -- alice reads the paper edition (page 128 = 40%); bob reads the ebook at 70%.
