@@ -16,15 +16,18 @@
     "test:integration": "vitest run tests/integration",
     "db:generate": "node --env-file-if-exists=.env.local node_modules/drizzle-kit/bin.cjs generate",
     "db:migrate": "node --env-file-if-exists=.env.local node_modules/drizzle-kit/bin.cjs migrate",
-    "db:studio": "node --env-file-if-exists=.env.local node_modules/drizzle-kit/bin.cjs studio"
+    "db:studio": "node --env-file-if-exists=.env.local node_modules/drizzle-kit/bin.cjs studio",
+    "db:seed": "docker compose exec -T db psql -U sofar -d so_far_dev -v ON_ERROR_STOP=1 -f - < scripts/seed-dev.sql"
   },
   "dependencies": {
     "drizzle-orm": "0.45.4",
+    "jose": "6.2.19",
     "next": "16.4.6",
     "next-intl": "4.16.2",
     "pg": "8.23.1",
     "react": "19.3.1",
-    "react-dom": "19.3.1"
+    "react-dom": "19.3.1",
+    "zod": "4.6.7"
   },
   "devDependencies": {
     "@tailwindcss/turbopack": "4.3.5",

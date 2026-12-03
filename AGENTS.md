@@ -7,8 +7,9 @@
 3. `docs/api-security.md`, `docs/ux.md`, `docs/moderation-media.md`: 작업 관련 세부 규칙.
 4. `docs/git-convention.md`: Git 컨벤션 및 브랜치 관리 규칙.
 5. `docs/aws-setup.md`: AWS 인프라 구성, 운영 및 비용 관리 규칙.
-6. `TASKS.md`: 진행할 작업 및 출시 순서.
-7. `references/so-far-v2.html`: 디자인 및 인터랙션 참고 자료.
+6. `TASKS.md`: 진행할 작업 및 출시 순서(체크리스트).
+7. `docs/dev-plan.md`: 작업별 의존 관계, 완료 기준, 결정 사항, 워크로그.
+8. `references/so-far-v2.html`: 디자인 및 인터랙션 참고 자료.
 
 PRD가 제품 요구사항의 기준이다. 세부 문서에 충돌이 있으면 임의로 해결하지 말고 차이를 기록한다.
 
@@ -80,7 +81,7 @@ PRD가 제품 요구사항의 기준이다. 세부 문서에 충돌이 있으면
 - 모든 스포일러 경로(목록, 상세, 대댓글, 번역, 이미지, 공유, 캐시)에 권한 테스트를 추가한다.
 - 새 환경 변수는 `.env.example`에 이름과 설명만 추가한다.
 - 의존성, 설정, migration 변경사항을 기록한다.
-- TASKS.md에 실제 검증 명령 및 결과를 기록한다.
+- `docs/dev-plan.md` 워크로그에 실제 검증 명령 및 결과를 기록하고 `TASKS.md` 체크박스를 갱신한다.
 - 구현하지 않은 기능, 모의 데이터, 미확정 정책을 명시한다.
 
 ## 작업 완료 보고
