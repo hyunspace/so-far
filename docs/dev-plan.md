@@ -318,3 +318,17 @@ M0-9는 M1-3에서 인증 설계와 함께 구현한다(위 결정).
   - fixture의 ISBN은 체크디짓만 맞춘 가짜 값이며, 출판사·표지는 실제 데이터가 아니다.
 - seed 변경: 데미안 두 판본의 `source_provider`를 `fixture`로 바꿔 개발 서버에서 "데미안" 검색 시 등록 상태가 표시된다(개발 DB는 UPDATE로 반영).
 - 미구현/후속: 실제 도서 공급자 연동과 이용조건 확인(D-09), 표지 이미지 저장 정책(현재는 공급자 URL을 그대로 전달만 함, 저장하지 않음), 같은 작품 후보 추천(M1-6), 요청 제한의 공유 저장소(필요 시).
+
+### 2026-12-03 — M1-6 책·판본 등록과 작품 조회
+
+- 상태: DONE(후보 추천 제외). 브랜치 `feat/backend-foundation`, 커밋 전.
+- 구현 및 변경 파일: `src/server/services/books.ts`, `src/server/books/handlers.ts`, `src/app/api/v1/books/route.ts`(POST), `src/app/api/v1/books/[bookId]/route.ts`(GET), `src/server/integrations/catalog/{types,fixture}.ts`(`getItem` 추가), `src/lib/schemas.ts`(`registerBookSchema`, `bookIdSchema`), `src/server/http.ts`(오류 코드), 테스트 `tests/integration/books.test.ts`(신규 16건)와 `tests/integration/catalog.test.ts`·`tests/unit/catalog-fixture.test.ts` 보완.
+- 검증(실행·성공): `npm test` 54건 / `npm run test:integration` 79건 / `npm run lint`, `typecheck`, `build` 통과 / **실제 `next dev` 스모크**: 익명 등록 401, 한국어 종이책 등록 후 영어 전자책을 같은 작품에 추가, 재검색 시 REGISTERED, 비로그인 `GET /books/:id`로 작품과 두 판본 조회(스모크 데이터는 정리해 개발 DB를 seed 상태로 복원).
+- 증명한 규칙: 로그인 필수·동일 출처·본문 검증(알 수 없는 필드, 클라이언트가 공급자를 지정하는 필드, 잘못된 UUID 거절) / **메타데이터는 서버가 공급자에서 `providerItemId`로 재조회** / 전자책 단독(ISBN·전체 페이지·출판사 NULL) 등록, 종이책은 ISBN과 페이지 저장 / **재요청은 멱등**(200, `created:false`, 데이터 불변) / 같은 ISBN의 다른 공급자 항목도 기존 판본으로 처리 / 이미 등록된 항목은 대상 작품 지정과 무관하게 기존 등록을 반환(판본 이동 없음) / 한국어판과 영어판을 한 작품에 연결 / 존재하지 않는 작품·항목은 404이며 아무것도 생성하지 않음 / **동시 8건 등록 시 작품·도서·판본 각 1개, 응답은 201 1건과 200 7건** / 잘못된 ISBN·음수 페이지·공백 출판사는 NULL로 저장하고 빈 제목은 거절 / 공급자 오류는 상류 내용 노출 없이 502, 생성물 없음 / 사용자별 분당 10건 제한 / production에서 503.
+- 결정/이유:
+  - 등록 위치는 사용자가 **명시적으로 선택**한다(`NEW_WORK` 또는 `EXISTING_WORK`+`contentId`). 서버가 임의로 같은 작품으로 묶지 않는다(잘못된 연결 방지, FR-02 "사용자 선택 시만 등록").
+  - 작품 표시 제목은 판본 언어에 맞춰 `title_ko`/`title_en`에, 그 밖의 언어는 `original_title`에 저장한다.
+  - **표지 URL은 저장하지 않는다**: 공급자 이용조건 확인 전(D-09)이라 `cover_image_url`은 NULL이다. 출처(`source_provider`, `source_item_id`)는 보존한다.
+  - 동시성은 트랜잭션 + 기존 UNIQUE(ISBN, 출처)로 처리한다. 경합에서 진 요청은 트랜잭션이 롤백되어 고아 작품이 남지 않고, 승자의 등록을 반환한다.
+  - `GET /books/:id`는 비로그인에 공개하되(FR-01) `created_by`, 출처, 표지 필드는 응답에서 제외한다.
+- 미구현/후속: **같은 작품 후보 추천**(사용자 승인 후 구현, 제안은 사용자 보고 참조), 작품 직접 검색(등록된 작품을 제목/저자로 찾아 판본 연결), 직접 등록(M5), 잘못된 작품 연결 신고(M3 신고 기능), 작품 병합·삭제(운영자, 후속).
