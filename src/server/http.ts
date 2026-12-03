@@ -7,16 +7,22 @@ const MESSAGES: Record<string, string> = {
   AUTH_REQUIRED: "Authentication required",
   AUTH_CSRF_REJECTED: "Cross-origin request rejected",
   AUTH_ACCOUNT_INACTIVE: "Account is not active",
+  RATE_LIMITED: "Too many requests",
+  CATALOG_UNAVAILABLE: "Book search is temporarily unavailable",
 };
 
 export function errorResponse(
   status: number,
   code: string,
   fields?: string[],
+  extraHeaders?: Record<string, string>,
 ): Response {
   return Response.json(
     { error: { code, message: MESSAGES[code] ?? code, ...(fields && { fields }) } },
-    { status, headers: { "Cache-Control": "private, no-store" } },
+    {
+      status,
+      headers: { "Cache-Control": "private, no-store", ...extraHeaders },
+    },
   );
 }
 

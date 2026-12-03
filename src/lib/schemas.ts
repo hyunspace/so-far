@@ -29,3 +29,7 @@ export const devLoginSchema = z
     preferredLanguage: languageSchema.default("ko"),
   })
   .strict();
+
+export const catalogSearchSchema = z
+  .object({ q: z.string().trim().min(1).max(100) })
+  .strict();
