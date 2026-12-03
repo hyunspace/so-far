@@ -11,6 +11,10 @@ const MESSAGES: Record<string, string> = {
   CATALOG_ITEM_NOT_FOUND: "Catalog item not found",
   CATALOG_ITEM_INVALID: "Catalog item is missing required data",
   WORK_NOT_FOUND: "Work not found",
+  EDITION_NOT_FOUND: "Edition not found for this work",
+  PROGRESS_INVALID_PERCENT: "Percent must be an integer from 0 to 100",
+  PROGRESS_INVALID_PAGE: "Page must be an integer from 0 to the total page count",
+  PROGRESS_PAGE_MODE_UNAVAILABLE: "This edition has no known page count; use percent",
   CATALOG_UNAVAILABLE: "Book search is temporarily unavailable",
 };
 

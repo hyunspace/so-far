@@ -51,3 +51,35 @@ export const bookIdSchema = z.uuid();
 export const workSearchSchema = z
   .object({ q: z.string().trim().min(1).max(100) })
   .strict();
+
+// Saved reading progress. PAGE mode accepts a page only: the server derives
+// the percent, so a client-computed percent is never trusted. Unknown fields
+// (userId, status, completedAt, ...) are rejected.
+const editionId = z.uuid();
+export const saveProgressSchema = z.union([
+  z
+    .object({
+      editionId,
+      completed: z.literal(true),
+      progressType: z.enum(["PAGE", "PERCENT"]).optional(),
+    })
+    .strict(),
+  z
+    .object({
+      editionId,
+      progressType: z.literal("PAGE"),
+      page: z.number(),
+      completed: z.literal(false).optional(),
+    })
+    .strict(),
+  z
+    .object({
+      editionId,
+      progressType: z.literal("PERCENT"),
+      percent: z.number(),
+      completed: z.literal(false).optional(),
+    })
+    .strict(),
+]);
+
+export const contentIdSchema = z.uuid();
