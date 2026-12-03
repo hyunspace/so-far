@@ -294,3 +294,13 @@ M0-9는 M1-3에서 인증 설계와 함께 구현한다(위 결정).
   - seed는 TypeScript 실행 도구를 추가하지 않고 로컬 Compose DB에만 실행되는 SQL로 작성(`ON CONFLICT DO NOTHING`, 고정 UUID, 예시 문장은 모두 창작).
   - **개발 전용 스토리지 adapter는 이번에 만들지 않음:** 이미지 기능(M3) 전에는 호출하는 곳이 없어 미리 만들면 인터페이스를 추측으로 설계하게 된다. M3에서 함께 구현. 사용자 승인 필요 시 되돌릴 수 있는 이관 결정.
 - 알려진 한계/후속: 로그인 후 닉네임·언어를 묻는 온보딩은 `/me`(M1-4)와 M2 화면에서. 실제 Cognito 로그인(Authorization Code + PKCE, 콜백)과 JWKS 연결은 M4. 프록시(Nginx) 뒤 `Origin` 비교는 배포 시 `X-Forwarded-*` 처리를 확인해야 한다(M4). 세션 만료 연장(sliding)·rate limit은 미구현.
+
+### 2026-12-03 — M1-4 프로필 API와 공통 에러 형식
+
+- 상태: DONE. 브랜치 `feat/backend-foundation`, 커밋 전.
+- 구현 및 변경 파일: `src/lib/schemas.ts`(zod 요청 스키마), `src/server/http.ts`(`errorResponse`, `jsonResponse`, `parseJsonBody`), `src/server/me/handlers.ts`, `src/app/api/v1/me/route.ts`, `src/server/auth/handlers.ts`(공통 스키마/응답 사용), `package.json`(+`zod@4.6.7`), `tests/unit/schemas.test.ts`, `tests/integration/me.test.ts`.
+- 검증(실행·성공): `npm test` 43건 / `npm run test:integration` 54건 / `npm run lint`, `typecheck`, `build` 통과 / **실제 `next dev` 스모크**: 익명 `GET /me` 401, seed 사용자 `alice` 로그인 후 `GET /me`가 seed id(`…a1`) 반환, `PATCH` 언어 변경 시 `NEXT_LOCALE` 쿠키 갱신, `{"status":"SUSPENDED"}` 400.
+- 증명한 규칙: 인증 필수(위조 쿠키 포함) / 응답 `Cache-Control: private, no-store` / 공개 필드는 `id, nickname, preferredLanguage, profileImageUrl`만 / 닉네임 1~50자 경계, 공백만·제어문자·비문자열 거절 / 빈 객체와 지원하지 않는 언어 거절 / **`id, status, userId, role` 등 알 수 없는 필드는 거절(strict)** / 수정 대상은 항상 세션의 사용자, 다른 사용자는 불변 / 타 출처·Origin 없는 PATCH 403 / 정지 계정은 세션이 있어도 401 / `updated_at` 갱신 / 닉네임만 바꾸면 언어 쿠키 미변경.
+- 공통 에러 형식: `{ "error": { "code", "message", "fields?" } }`. `message`는 개발자용 영문 진단 문구이며 UI는 `code`로 현지화한다. 검증 실패의 `fields`는 실패한 필드 이름만 담고 입력값은 담지 않는다(닉네임 등 사용자 입력이 로그/응답에 되돌아가지 않게 함). 코드: `NOT_FOUND`, `VALIDATION_FAILED`, `AUTH_REQUIRED`, `AUTH_CSRF_REJECTED`, `AUTH_ACCOUNT_INACTIVE`.
+- 결정/이유: zod 도입(계획된 유일한 검증 라이브러리, 모든 후속 API의 입력 검증에 사용). 언어 변경 시 `NEXT_LOCALE` 쿠키를 같이 갱신해 서버 렌더 UI가 저장된 설정을 따르게 함(D-06 제안안: URL prefix 없이 쿠키 + 사용자 설정). 닉네임 중복은 허용(미확정 정책의 제안값).
+- 미구현/후속: `DELETE /me`(계정 삭제 흐름)는 삭제·보존 정책 미확정이라 만들지 않음(M4 전 확정). 최초 로그인 직후 닉네임·언어를 묻는 온보딩 화면은 M2-1. rate limit(작성·검색·신고 등 API 전반)은 아직 없음 — 공급자/배포 구성 확정 후 일괄 설계 필요.
