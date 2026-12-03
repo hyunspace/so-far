@@ -1,0 +1,26 @@
+@import "tailwindcss";
+
+/* Design tokens ported from references/so-far-v2.html */
+@theme {
+  --color-bg: #f7f6f2;
+  --color-outer: #eaece7;
+  --color-paper: #fffefa;
+  --color-ink: #303d36;
+  --color-muted: #858981;
+  --color-green: #788e74;
+  --color-green-soft: #84967e;
+  --color-line: #e5e6df;
+  --color-blue: #7c9cb7;
+
+  --font-sans: -apple-system, BlinkMacSystemFont, "Noto Sans KR", sans-serif;
+  --font-serif: Georgia, serif;
+}
+
+body {
+  font-size: 14px;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-green);
+  outline-offset: 3px;
+}
