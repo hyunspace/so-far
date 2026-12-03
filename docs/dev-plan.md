@@ -332,3 +332,13 @@ M0-9는 M1-3에서 인증 설계와 함께 구현한다(위 결정).
   - 동시성은 트랜잭션 + 기존 UNIQUE(ISBN, 출처)로 처리한다. 경합에서 진 요청은 트랜잭션이 롤백되어 고아 작품이 남지 않고, 승자의 등록을 반환한다.
   - `GET /books/:id`는 비로그인에 공개하되(FR-01) `created_by`, 출처, 표지 필드는 응답에서 제외한다.
 - 미구현/후속: **같은 작품 후보 추천**(사용자 승인 후 구현, 제안은 사용자 보고 참조), 작품 직접 검색(등록된 작품을 제목/저자로 찾아 판본 연결), 직접 등록(M5), 잘못된 작품 연결 신고(M3 신고 기능), 작품 병합·삭제(운영자, 후속).
+
+### 2026-12-03 — M1-6(이어서) 같은 작품 후보 추천과 등록된 작품 검색
+
+- 상태: DONE. 브랜치 `feat/backend-foundation`, 커밋 전. 사용자가 후보 기준과 작품 검색 방식을 승인함(2026-12-03).
+- 구현 및 변경 파일: `src/lib/matching.ts`, `src/server/services/books.ts`(`findCandidateWorks`, `searchWorks`), `src/server/services/catalog.ts`(`candidates` 추가), `src/server/books/handlers.ts`(`handleSearchWorks`), `src/app/api/v1/books/route.ts`(GET), `src/server/catalog/handlers.ts`(`rateLimitKey` 공유), `src/lib/schemas.ts`, `docs/api-security.md`(엔드포인트 표), 테스트 `tests/unit/matching.test.ts`(9건), `tests/integration/work-linking.test.ts`(14건).
+- 검증(실행·성공): `npm test` 63건 / `npm run test:integration` 93건 / `npm run lint`, `typecheck`, `build` 통과 / **실제 `next dev` 스모크**: "데미안" 검색에서 등록된 판본은 REGISTERED·후보 없음, 개정판은 NEW이며 seed의 "데미안"이 후보로 표시, `hesse` 작품 검색 결과에 두 판본 포함, `%` 검색은 빈 결과, `q` 누락 400.
+- 후보 기준(확정): **같은 저자 AND 제목 일치.** 저자는 이름 순서·대소문자·구두점을 무시한 토큰 집합이 같아야 하고(`Hermann Hesse` = `Hesse, Hermann`), 저자가 비어 있으면 절대 일치하지 않는다. 제목은 대소문자·공백·구두점을 무시해 같거나, 한쪽이 다른 쪽을 포함하되 짧은 쪽이 3자 이상이어야 한다(`a`, `ab` 같은 조각이 우연히 포함되는 오탐 방지). 비교 대상은 작품 제목(ko/en/원제)과 모든 판본 제목이다. 자동 연결은 하지 않으며 사용자가 선택한다. 후보는 최대 5개.
+- 알려진 한계: 다른 문자로 쓴 저자명(`Hermann Hesse` ↔ `헤르만 헤세`)과 번역 제목(`Demian` ↔ `데미안`)은 후보로 잡히지 않는다. 개선 방향은 [docs/backlog.md](backlog.md)에 기록했다(2026-12-04 사용자 요청). 이 경우를 위해 **등록된 작품 검색(`GET /books?q=`)**으로 사용자가 직접 찾아 `EXISTING_WORK`로 연결한다(테스트로 증명).
+- 결정/이유: 작품 검색은 제목·판본 제목·저자의 부분 일치(대소문자 무시)이며 `%`, `_`는 문자 그대로 취급한다. 후보 계산은 저자의 가장 긴 이름 토큰으로 DB를 좁힌 뒤(최대 50건) 코드에서 정확한 규칙을 적용한다(전체 작품 스캔 방지). 작품 수가 크게 늘면 전문 검색/정규화 컬럼 도입을 재검토한다.
+- 미구현/후속: 잘못된 연결 신고와 작품 병합(M3·운영), 직접 등록(M5), 후보 규칙은 사용자 테스트 후 보정 가능.

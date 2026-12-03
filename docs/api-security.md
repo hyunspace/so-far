@@ -16,7 +16,8 @@
 | GET | /me | 사용자 프로필/설정 |
 | PATCH | /me | 닉네임/언어 |
 | DELETE | /me | 계정 삭제 요청 |
-| GET | /catalog/search?q=... | 외부 도서 검색 + 기존 작품 후보 |
+| GET | /catalog/search?q=... | 외부 도서 검색. 항목별 등록 여부(`registration`)와 같은 작품 후보(`candidates`, 최대 5개) 포함 |
+| GET | /books?q=... | 등록된 작품 검색(제목·판본 제목·저자, 최대 20개). 새 판본을 기존 작품에 연결할 때 사용 |
 | POST | /books | 선택 도서 등록/판본 연결(멱등) |
 | GET | /books/:bookId | 작품/판본 정보 |
 | GET | /me/contents | 읽는 작품 |
