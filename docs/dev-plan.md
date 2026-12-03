@@ -304,3 +304,17 @@ M0-9는 M1-3에서 인증 설계와 함께 구현한다(위 결정).
 - 공통 에러 형식: `{ "error": { "code", "message", "fields?" } }`. `message`는 개발자용 영문 진단 문구이며 UI는 `code`로 현지화한다. 검증 실패의 `fields`는 실패한 필드 이름만 담고 입력값은 담지 않는다(닉네임 등 사용자 입력이 로그/응답에 되돌아가지 않게 함). 코드: `NOT_FOUND`, `VALIDATION_FAILED`, `AUTH_REQUIRED`, `AUTH_CSRF_REJECTED`, `AUTH_ACCOUNT_INACTIVE`.
 - 결정/이유: zod 도입(계획된 유일한 검증 라이브러리, 모든 후속 API의 입력 검증에 사용). 언어 변경 시 `NEXT_LOCALE` 쿠키를 같이 갱신해 서버 렌더 UI가 저장된 설정을 따르게 함(D-06 제안안: URL prefix 없이 쿠키 + 사용자 설정). 닉네임 중복은 허용(미확정 정책의 제안값).
 - 미구현/후속: `DELETE /me`(계정 삭제 흐름)는 삭제·보존 정책 미확정이라 만들지 않음(M4 전 확정). 최초 로그인 직후 닉네임·언어를 묻는 온보딩 화면은 M2-1. rate limit(작성·검색·신고 등 API 전반)은 아직 없음 — 공급자/배포 구성 확정 후 일괄 설계 필요.
+
+### 2026-12-03 — M1-5 도서 검색 adapter와 fixture
+
+- 상태: DONE(fixture 공급자 기준). 브랜치 `feat/backend-foundation`, 커밋 전.
+- 구현 및 변경 파일: `src/lib/isbn.ts`, `src/server/integrations/catalog/{types,fixture,index}.ts`, `src/server/services/catalog.ts`, `src/server/catalog/handlers.ts`, `src/app/api/v1/catalog/search/route.ts`, `src/server/rate-limit.ts`, `src/server/http.ts`(`RATE_LIMITED`, `CATALOG_UNAVAILABLE`, 추가 헤더), `src/lib/schemas.ts`(`catalogSearchSchema`), `scripts/seed-dev.sql`(판본 출처를 `fixture`로), 테스트 `tests/unit/{isbn,rate-limit,catalog-fixture}.test.ts`, `tests/integration/catalog.test.ts`.
+- 검증(실행·성공): `npm test` 53건 / `npm run test:integration` 63건 / `npm run lint`, `typecheck`, `build` 통과 / **실제 `next dev` 스모크**: 검색 결과가 seed 판본과 연결(아래), 쿼리 누락 400, `APP_ENV=production`에서 503.
+- 증명한 규칙: ISBN-13 체크디짓 검증, 하이픈/공백 정규화, ISBN-10→13 변환(`0306406152`→`9780306406157`, 체크디짓 `X` 포함), 잘못된 ISBN 거절 / 이미 등록된 판본은 **ISBN 일치 또는 같은 공급자의 item id 일치일 때만** `REGISTERED`(다른 공급자의 같은 item id나 다른 ISBN은 `NEW`) / 비로그인 접근 허용(FR-01), 응답 `private, no-store` / 쿼리 1~100자, 알 수 없는 파라미터 거절, 입력값을 응답에 되돌리지 않음 / 사용자 또는 클라이언트 단위 요청 제한과 `Retry-After` / 공급자 오류·시간 초과(5초)는 `CATALOG_UNAVAILABLE`(502)로 변환하고 상류 오류 내용을 노출하지 않음 / production에서는 fixture가 거절되어 503.
+- 결정/이유:
+  - 공급자는 `CatalogProvider` 인터페이스(검색 함수 하나)로만 분리했다. 실제 공급자(알라딘 등)는 계약·비용·저장 조건 확인 후(D-09) 이 인터페이스를 구현해 교체한다. API 키는 서버 환경 변수로만 읽도록 하고, 실제 공급자 확정 시 `.env.example`에 추가한다.
+  - 등록 여부 표시는 **정확 일치만** 구현했다. 같은 작품 후보(유사 제목/저자 등) 추천 규칙은 제품 정책이 미확정이라 만들지 않았다(M1-6에서 규칙 제안 후 승인).
+  - 요청 제한은 프로세스 메모리 고정 창이다(단일 인스턴스 가정, Redis 미도입). 프록시 뒤의 클라이언트 주소는 프록시 설정 전에는 신뢰할 수 없어 M4에서 `X-Forwarded-For` 처리를 확정해야 한다.
+  - fixture의 ISBN은 체크디짓만 맞춘 가짜 값이며, 출판사·표지는 실제 데이터가 아니다.
+- seed 변경: 데미안 두 판본의 `source_provider`를 `fixture`로 바꿔 개발 서버에서 "데미안" 검색 시 등록 상태가 표시된다(개발 DB는 UPDATE로 반영).
+- 미구현/후속: 실제 도서 공급자 연동과 이용조건 확인(D-09), 표지 이미지 저장 정책(현재는 공급자 URL을 그대로 전달만 함, 저장하지 않음), 같은 작품 후보 추천(M1-6), 요청 제한의 공유 저장소(필요 시).
