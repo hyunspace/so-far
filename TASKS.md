@@ -1,6 +1,6 @@
 # TASKS — 개발 순서 및 워크로그
 
-상태(2026-12-03) — M0-2~M0-8 초기 구성 파일이 작업 트리에 있다. 기존 워크로그에서 모바일 뷰포트 수동 확인은 미실행으로 기록했다. M0-9는 별도 승인 범위이며 M1 제품 스키마와 기능은 미착수다. 유료 AWS 리소스 생성과 운영 배포는 사용자 승인 필요.
+상태(2026-12-03) — M0-2~M0-8 초기 구성 파일이 작업 트리에 있다. 기존 워크로그에서 모바일 뷰포트 수동 확인은 미실행으로 기록했다. M0-9는 M1-3으로 이관됐다(2026-12-03 사용자 결정). 유료 AWS 리소스 생성과 운영 배포는 사용자 승인 필요.
 
 범례: 우선순위 P0(출시 필수·선행) / P1(출시 필수) / P2(출시 전 권장). `DoD` = 완료 기준, `검증` = 실행할 명령/테스트. 사용자 결정 필요 항목은 §1.4의 `D-번호`로 참조한다.
 
@@ -127,7 +127,7 @@ compose.yaml  drizzle.config.ts  .env.example  .nvmrc
 
 공통 DoD(모든 작업): lint·typecheck·관련 테스트 통과, 새 환경 변수는 `.env.example`(이름·설명만), 의존성/설정/migration 변경 기록, 이 파일에 워크로그와 **실제 실행한 검증 명령 및 결과** 기록, 미구현/모의/미확정 명시. 커밋은 작업 단위(하나의 논리 변경)로 제안하며 승인 없이 커밋/푸시하지 않는다. 브랜치는 `<type>/<short-description>`.
 
-의존 관계 요약: `M0-2 → M0-3·M0-4·M0-5`, `M0-2·M0-6 → M0-7`, `M0-1 ~ M0-8 → M1`. M1 스키마(M1-1)는 인증·책·진도 API의 전제. M2 UI는 M1-7(진도 API) 이후 서버 연동, 그 전에는 mock 데이터로 컴포넌트 개발 가능하나 **mock 본문이 스포일러 게이트를 우회하는 구조는 금지**.
+의존 관계 요약: `M0-2 → M0-3·M0-4·M0-5`, `M0-2·M0-6 → M0-7`, `M0-1 ~ M0-8 → M1`(M0-9는 M1-3에 포함). M1 스키마(M1-1)는 인증·책·진도 API의 전제. M2 UI는 M1-7(진도 API) 이후 서버 연동, 그 전에는 mock 데이터로 컴포넌트 개발 가능하나 **mock 본문이 스포일러 게이트를 우회하는 구조는 금지**.
 
 ### M0. 부트스트랩 (이번 승인 범위)
 
@@ -141,9 +141,9 @@ compose.yaml  drizzle.config.ts  .env.example  .nvmrc
 | M0-6 | `compose.yaml`: PostgreSQL(개발 DB + 별도 테스트 DB), 볼륨, healthcheck, 포트 `5433` 제안(호스트 5432 충돌 회피), 개발 전용 계정 | P0 | D-01 | `docker compose up -d` 후 healthy. 비밀 없는 개발 기본값만 | `docker compose ps`, `psql` 연결 — **Docker 설치 전에는 미실행으로 기록** |
 | M0-7 | Drizzle 설정(`drizzle.config.ts`, 클라이언트 모듈, `db:generate/migrate/studio` 스크립트), DB 연결 통합 테스트, 빈 baseline migration 절차 문서화 | P0 | M0-2, M0-6, D-03 | migration이 SQL 파일로 생성·적용·재적용 멱등, 테스트 DB에서 통합 테스트 통과, 운영 수동 DDL 금지 문구 | `npm run db:migrate`, `npm run test:integration` |
 | M0-8 | `.env.example`(DATABASE_URL, APP_ENV 등 이름+설명), `.gitignore`(`.env*` 단 `.env.example` 제외, `.next`, `node_modules`, `.DS_Store` 등), 추적 중인 `.DS_Store` 해제 | P0 | M0-2 | 실제 값 없음, `git status`에 불필요 파일 없음 | `git status`, `git check-ignore -v .env .DS_Store` |
-| M0-9 | 개발 전용 인증/스토리지 adapter 골격 + dev seed. **production 환경에서 mock은 즉시 실패(fail closed)** + 테스트 | P1 | M0-7 | `APP_ENV=production`에서 mock 사용 시 부팅/호출 실패 테스트 | `npm test` |
+| M0-9 | (이관) 개발 전용 인증/스토리지 adapter 골격 + dev seed → **M1-3으로 이관**(2026-12-03 사용자 결정: 지금은 불필요, 인증 설계와 함께 구현) | - | - | - | - |
 
-M0-9는 TASKS 원안에는 있으나 이번 요청의 M0 목록에는 없으므로, M0-2~M0-8 완료 보고 후 별도 확인을 받고 진행한다.
+M0-9는 M1-3에서 인증 설계와 함께 구현한다(위 결정).
 
 ### M1. 핵심 데이터/인증/책
 
@@ -151,7 +151,7 @@ M0-9는 TASKS 원안에는 있으나 이번 요청의 M0 목록에는 없으므�
 |---|---|---|---|---|---|
 | M1-1 | MVP 스키마 migration: users, user_identities, contents(CHECK `BOOK`), books, book_editions, user_contents, comments(복합 FK/CHECK/인덱스), comment_likes. 이미지/신고/번역 테이블은 M3에서 | P0 | M0-7 | data-model.md 제약(UQ/CHECK/FK) 모두 구현, down/재생성 절차 기록 | DB 통합 테스트: ISBN 중복, 0/100, page 범위, BOOK 상세 일치, VIDEO 거절, ISBN/페이지 NULL, 부모-작품 일치, 좋아요 중복 |
 | M1-2 | 진도/가시성 순수 함수(`lib/`): 페이지 우선·% 비교, floor 계산, 완독 처리 | P0 | M0-5 | api-security.md 테스트 목록의 경계 전부 | Vitest: 40/41%, 121p vs 120p, 다른 판본, 0/100, 완독 취소 |
-| M1-3 | 인증: 토큰 검증 모듈(issuer/서명/만료/token_use/client), `(issuer, subject)→user_id`, 이메일 병합 금지, 세션 방식 | P0 | M1-1, D-04, M0-9 | 위조/만료 토큰 거절, 신규 사용자 생성 멱등, dev mock fail closed. 실제 Cognito 연동은 M4 | 단위/통합 테스트(로컬 서명 키로 JWT 테스트) |
+| M1-3 | 인증: 토큰 검증 모듈(issuer/서명/만료/token_use/client), `(issuer, subject)→user_id`, 이메일 병합 금지, 세션 방식. **+ (M0-9 이관) 개발 전용 모의 인증/스토리지 adapter, dev seed** | P0 | M1-1, D-04, M0-9 | 위조/만료 토큰 거절, 신규 사용자 생성 멱등, dev mock fail closed. 실제 Cognito 연동은 M4 | 단위/통합 테스트(로컬 서명 키로 JWT 테스트) |
 | M1-4 | `/api/v1/me` GET/PATCH(닉네임·언어), 일관된 에러 코드/응답 형식, zod 검증 | P1 | M1-3 | 소유권/입력 검증 테스트 | API 통합 테스트 |
 | M1-5 | 도서 검색 adapter(+fixture) 및 `GET /catalog/search`: 기존 작품 후보 포함, 외부 호출은 테스트용만 | P1 | M1-1, D-09 | 서버에서만 API 키 사용, 레이트리밋 자리, 공급자 교체 가능한 얇은 모듈 | adapter 단위 테스트(fixture) |
 | M1-6 | `POST /books` 등록(멱등·동시성), 후보 작품 선택/신규 생성, 전자책 단독/ISBN 없음/페이지 없음 | P0 | M1-1, M1-5 | 동시 요청에도 중복 없음, 서버가 catalog 식별자로 재검증 | 동시성·중복 통합 테스트 |
@@ -252,4 +252,19 @@ M0-9는 TASKS 원안에는 있으나 이번 요청의 M0 목록에는 없으므�
 - `git status --short --branch`로 현재 `main` 및 부트스트랩 파일의 미추적 상태를 확인했다. 이전 워크로그의 브랜치명은 당시 기록이다. `src/server/db/schema.ts`와 `drizzle/0000_baseline.sql`은 빈 기준 스키마이고, 판본 및 댓글 테이블은 데이터 모델 문서에만 있다.
 - `node -v` v26.0.0, `npm -v` 11.12.1, `docker compose ps`에서 로컬 DB healthy 확인. `npm run lint`, `npm run typecheck`, `npm test`(5건), `npm run test:integration`(2건), `npm run build`, `git diff --check`, `git diff --cached --check` 통과.
 - 이번 검증은 초기 앱과 로컬 테스트 DB 기준이다. 모바일 수동 검증과 댓글 판본 표시 기능 테스트는 미실행이다. AWS CLI는 현재 PATH에서 확인되지 않았으며 계정·리소스는 조회하지 않았다.
-- 다음 작업은 M0 초기 화면의 모바일·접근성 확인과 M1-1 도서·판본·진도·댓글 스키마다. M0-9는 기존 승인 범위를 따르고 M1-3 인증의 선행 조건으로 관리한다. 도서 공급자와 작품 매칭·사용자 확인 UX, 웹 세션, 언어 라우팅, reveal 증표, OCR·신고·번역 운영 정책은 해당 작업 전에 확정한다.
+- 다음 작업은 M0 초기 화면의 모바일·접근성 확인과 M1-1 도서·판본·진도·댓글 스키마다. M0-9(개발 전용 모의 인증/스토리지/seed)는 M1-3에 포함해 구현한다(2026-12-03 사용자 결정). 도서 공급자와 작품 매칭·사용자 확인 UX, 웹 세션, 언어 라우팅, reveal 증표, OCR·신고·번역 운영 정책은 해당 작업 전에 확정한다.
+
+### 2026-12-03 — M1-1 MVP 스키마 migration
+
+- 상태: DONE. 브랜치 `feat/db-schema`(chore/project-setup 끝에서 분기), 커밋 없음.
+- 구현 및 변경 파일: `src/server/db/schema.ts`(users, user_identities, contents, books, book_editions, user_contents, comments, comment_likes), `drizzle/0001_mvp_core_schema.sql` + meta, `tests/integration/{helpers,schema}.test.ts`, `TASKS.md`(M0-9를 M1-3으로 이관).
+- 검증(실행·성공): `npm run test:integration` 27건 통과(신규 25건) / `npm run db:migrate`로 개발 DB에 적용, 8개 테이블 확인 / `db:generate` 재실행 시 "No schema changes"(스키마-SQL drift 없음) / `npm run lint`, `typecheck`, `npm test`(5건), `npm run build` 통과.
+- 테스트로 증명한 제약: VIDEO 거절, 제목 필수, ISBN 중복·형식, ISBN/페이지 NULL 전자책 단독 및 복수 NULL ISBN 허용, provider+item id 중복, **동일 ISBN 8건 동시 등록 시 1건만 성공**, 진도 0/100 경계와 범위 밖 거절, PAGE/PERCENT 모드별 page 규칙, 다른 작품의 판본 거절(진도·댓글), 완독/`completed_at` 동기화 및 완독 취소, 대댓글 부모의 작품 일치, 같은 작품의 다른 판본 대댓글 허용, 댓글 스냅샷이 진도 변경·본문 수정 후에도 유지, 좋아요 중복 거절 및 동시 멱등, `(issuer, subject)` 유일, 삭제 연쇄 없음(댓글 있는 사용자 삭제 불가), 모든 timestamp가 timestamptz.
+- 발견·수정한 결함: `user_contents_page_check`가 `PAGE`인데 `current_page`가 NULL인 행을 통과시킴(SQL 3값 논리). `is not null` 명시로 수정, 테스트로 고정. 미적용 migration이라 0001을 재생성하고 테스트 DB를 초기화함.
+- 결정/이유:
+  - enum 대신 `varchar + CHECK`: 값 추가 시 migration이 단순함(VIDEO 등 후속 확장에 유리).
+  - 모든 FK `ON DELETE NO ACTION`: "무조건 cascade 금지"(data-model.md). 계정 삭제 정책은 M4에서 확정.
+  - `comments`에 `UNIQUE(id, content_id)` + 복합 FK로 부모가 같은 작품임을 DB가 보장. 판본도 `(content_id, edition_id) → book_editions(book_id, id)`로 같은 작품 안에서만 허용.
+  - 새 요구사항(댓글에 작성 당시 판본의 출판사/언어/형식 표시)은 기존 `comments.edition_id` 스냅샷과 `book_editions` 컬럼으로 충족되어 스키마 변경 없음.
+- DB가 아닌 서비스 계층 검증으로 남긴 것(M1-2, M1-6, M1-7, M2-7에서 구현·테스트): `current_page <= total_pages`와 `floor(page*100/total)` 일치, ISBN-13 체크디짓·ISBN-10 변환, `books`↔`contents.content_type='BOOK'` 일치(생성 트랜잭션), 대댓글 깊이 1 제한, "원문 또는 검증 이미지 필수"(이미지는 M3), 판본 변경 시 진도 재확인.
+- 미구현: comment_images/comment_reports/comment_translations/media_uploads(M3). 닉네임 중복은 허용(미확정 정책의 제안값).
