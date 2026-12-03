@@ -5,5 +5,59 @@
   },
   "Notice": {
     "editionDifference": "같은 책이라도 판본이나 언어에 따라 독서 진도에 차이가 있을 수 있어요. 스포일러 방지 기능이 모든 스포일러를 완벽하게 차단하지는 못하는 점을 참고해 주세요."
+  },
+  "Progress": {
+    "heading": "나의 책갈피",
+    "editionGroup": "읽는 판본",
+    "formats": {
+      "PAPER": "종이책",
+      "EBOOK": "전자책",
+      "OTHER": "기타"
+    },
+    "languages": {
+      "ko": "한국어",
+      "en": "English"
+    },
+    "stageLabel": "좌우로 밀어 독서 진도 변경",
+    "hint": "좌우로 쓸어 책장을 넘겨보세요",
+    "readoutPage": "{total}페이지 중 · {percent}%",
+    "readoutPercent": "독서 진도",
+    "sliderLabel": "독서 진도",
+    "sliderValuePage": "{total}쪽 중 {value}쪽, {percent}%",
+    "sliderValuePercent": "{value}%",
+    "numberLabel": "독서 진도 숫자",
+    "unitPage": "/ {total} p",
+    "unitPercent": "%",
+    "start": "처음",
+    "end": "끝",
+    "previousPage": "이전 페이지",
+    "nextPage": "다음 페이지",
+    "previousPercent": "1% 낮추기",
+    "nextPercent": "1% 높이기",
+    "save": "책갈피 꽂기",
+    "saving": "저장하는 중…",
+    "savedLabel": "저장된 책갈피",
+    "savedPageValue": "{page}쪽 · {percent}%",
+    "savedPercentValue": "{percent}%",
+    "noneSaved": "아직 책갈피가 없어요. 읽은 곳까지 정하고 꽂아 보세요.",
+    "savedFlash": "책갈피를 꽂았어요",
+    "saveFailed": "저장하지 못했어요. 이전 책갈피는 그대로예요. 다시 시도해 주세요.",
+    "editionChangeNote": "판본을 바꾸면 이 판본 기준으로 진도를 다시 정해야 해요. 쪽수는 자동으로 옮기지 않아요.",
+    "complete": "완독했어요",
+    "completed": "완독",
+    "completeHint": "완독을 취소하려면 더 낮은 진도로 책갈피를 꽂으세요.",
+    "signInPrompt": "로그인하면 책갈피를 꽂고 이야기를 볼 수 있어요."
+  },
+  "Thread": {
+    "backHome": "홈으로",
+    "readingRoom": "THE READING ROOM",
+    "readTogether": "READ TOGETHER"
+  },
+  "Dev": {
+    "title": "개발용 로그인",
+    "hint": "로컬 개발에서만 보여요. seed 사용자: alice, bob, carol",
+    "nickname": "닉네임",
+    "submit": "로그인",
+    "failed": "로그인하지 못했어요."
   }
 }
