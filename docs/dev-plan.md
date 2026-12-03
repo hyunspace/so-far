@@ -280,3 +280,17 @@ M0-9는 M1-3에서 인증 설계와 함께 구현한다(위 결정).
   - PAGE 모드의 퍼센트는 서버가 페이지로부터 계산하며 클라이언트 값을 받지 않는다.
   - 오류는 예외 대신 `{ ok: false, code }`로 반환해 API의 일관된 에러 코드(M1-4)에 그대로 연결한다.
 - 남은 문제: 에러 코드 문자열은 M1-4에서 API 공통 에러 형식과 맞춘다. 판본 변경 시 진도 재확인은 M1-7(진도 저장 서비스)에서 구현.
+
+### 2026-12-03 — M1-3 인증 기반, 개발용 로그인, dev seed
+
+- 상태: DONE. 브랜치 `feat/backend-foundation`, 커밋 전.
+- 구현 및 변경 파일: `src/server/auth/{env,tokens,users,sessions,csrf,handlers}.ts`, `src/server/db/{index,errors}.ts`, `src/server/db/client.ts`(`Database` 타입), `src/server/http.ts`, `src/app/api/v1/dev/login/route.ts`, `src/app/api/v1/auth/logout/route.ts`, `src/server/db/schema.ts`(+`sessions`), `drizzle/0002_sessions.sql`, `scripts/seed-dev.sql`, `package.json`(`db:seed`, 의존성 `jose@6.2.19`), `tests/unit/auth.test.ts`, `tests/integration/auth.test.ts`, `tests/integration/helpers.ts`.
+- 검증(실행·성공): `npm test` 37건 / `npm run test:integration` 43건 / `npm run lint`, `typecheck`, `build` 통과 / `db:generate` 재실행 시 변경 없음 / 개발 DB에 migration 적용 / `db:seed` 2회 실행해도 동일 결과(users 3, contents 1, editions 2, user_contents 2, comments 11, likes 2) / **실제 `next dev` 서버 스모크 테스트**: 로그인 200 + `HttpOnly; SameSite=Lax` 쿠키, 타 출처 요청 403, 로그아웃 204 + 쿠키 만료, `APP_ENV=production`에서 개발 로그인 404.
+- 증명한 규칙: 위조 서명·만료·잘못된 issuer·잘못된 client_id·ID 토큰 오용(`token_use≠access`)·`alg: none`·HS256 공개키 혼동 공격·쓰레기 입력 모두 거절 / `APP_ENV` 미설정·미확인 값은 production으로 간주(fail closed) / `(issuer, subject)`로만 사용자 매핑, 같은 subject라도 issuer가 다르면 별개 사용자, 동시 첫 로그인 8건에 사용자 1명 / 세션은 해시만 저장, 만료·폐기·정지·탈퇴 계정 거절, 로그아웃 후 쿠키 무효 / 교차 출처·Origin 없는 POST 거절.
+- 결정/이유:
+  - **웹 세션(D-04 제안안 채택):** 서버가 발급한 무작위 256비트 값을 HttpOnly·SameSite=Lax(·Secure) 쿠키로 전달하고 DB에는 SHA-256 해시만 저장한다. 폐기(로그아웃·계정 삭제·정지)가 즉시 가능하고, 이후 reveal 상태를 서버에 두는 방식과도 맞는다. 외부 세션 라이브러리 불필요.
+  - **의존성:** JWT 검증용 `jose`만 추가(Node 표준 crypto만으로 JWKS/RS256 검증을 직접 구현하는 것보다 안전). 토큰 키는 주입식이라 로컬 키로 테스트하고, 운영에서는 Cognito JWKS를 연결한다(M4).
+  - 개발 로그인은 production에서 라우트가 404를 반환하고 코드에서도 한 번 더 `assertDevMockAllowed()`를 호출한다. seed의 사용자는 개발 로그인과 같은 identity(`dev-mock`, `dev:<소문자 닉네임>`)를 써서 `alice`/`bob`/`carol`로 로그인하면 seed 데이터와 연결된다.
+  - seed는 TypeScript 실행 도구를 추가하지 않고 로컬 Compose DB에만 실행되는 SQL로 작성(`ON CONFLICT DO NOTHING`, 고정 UUID, 예시 문장은 모두 창작).
+  - **개발 전용 스토리지 adapter는 이번에 만들지 않음:** 이미지 기능(M3) 전에는 호출하는 곳이 없어 미리 만들면 인터페이스를 추측으로 설계하게 된다. M3에서 함께 구현. 사용자 승인 필요 시 되돌릴 수 있는 이관 결정.
+- 알려진 한계/후속: 로그인 후 닉네임·언어를 묻는 온보딩은 `/me`(M1-4)와 M2 화면에서. 실제 Cognito 로그인(Authorization Code + PKCE, 콜백)과 JWKS 연결은 M4. 프록시(Nginx) 뒤 `Origin` 비교는 배포 시 `X-Forwarded-*` 처리를 확인해야 한다(M4). 세션 만료 연장(sliding)·rate limit은 미구현.
