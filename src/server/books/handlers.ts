@@ -1,4 +1,4 @@
-import { bookIdSchema, registerBookSchema } from "@/lib/schemas";
+import { bookIdSchema, registerBookSchema, workSearchSchema } from "@/lib/schemas";
 import { isSameOrigin } from "../auth/csrf";
 import { getCurrentUser } from "../auth/sessions";
 import type { Database } from "../db/client";
@@ -6,7 +6,8 @@ import { errorResponse, jsonResponse, parseJsonBody } from "../http";
 import { getCatalogProvider } from "../integrations/catalog";
 import type { CatalogProvider } from "../integrations/catalog/types";
 import { createRateLimiter, type RateLimiter } from "../rate-limit";
-import { getBook, registerBook } from "../services/books";
+import { rateLimitKey } from "../catalog/handlers";
+import { getBook, registerBook, searchWorks } from "../services/books";
 
 const DEFAULT_TIMEOUT_MS = 5000;
 
@@ -85,4 +86,27 @@ export async function handleGetBook(
   const book = await getBook(db, id.data);
   if (!book) return errorResponse(404, "NOT_FOUND");
   return jsonResponse({ book });
+}
+
+const searchLimiter = createRateLimiter({ limit: 30, windowMs: 60_000 });
+
+// Searches registered works (public metadata), e.g. to link a new edition to an
+// existing work.
+export async function handleSearchWorks(
+  request: Request,
+  db: Database,
+  limiter: RateLimiter = searchLimiter,
+): Promise<Response> {
+  const limit = limiter.consume(await rateLimitKey(request, db));
+  if (!limit.allowed) {
+    return errorResponse(429, "RATE_LIMITED", undefined, {
+      "Retry-After": String(limit.retryAfterSeconds),
+    });
+  }
+  const parsed = workSearchSchema.safeParse(Object.fromEntries(new URL(request.url).searchParams));
+  if (!parsed.success) {
+    const fields = [...new Set(parsed.error.issues.map((i) => i.path.join(".") || "(query)"))];
+    return errorResponse(400, "VALIDATION_FAILED", fields);
+  }
+  return jsonResponse({ works: await searchWorks(db, parsed.data.q) });
 }

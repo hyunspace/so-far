@@ -23,7 +23,7 @@ const defaultDeps: CatalogDeps = {
   limiter: createRateLimiter({ limit: 30, windowMs: 60_000 }),
 };
 
-async function rateLimitKey(request: Request, db: Database) {
+export async function rateLimitKey(request: Request, db: Database) {
   const user = await getCurrentUser(db, request);
   if (user) return `user:${user.id}`;
   const forwarded = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim();

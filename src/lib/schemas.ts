@@ -47,3 +47,7 @@ export const registerBookSchema = z
   .strict();
 
 export const bookIdSchema = z.uuid();
+
+export const workSearchSchema = z
+  .object({ q: z.string().trim().min(1).max(100) })
+  .strict();
