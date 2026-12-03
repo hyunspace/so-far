@@ -1,0 +1,31 @@
+import { z } from "zod";
+
+// Request schemas shared by API handlers. Every object is strict so unknown
+// fields (id, status, role, ...) are rejected instead of silently ignored.
+
+export const nicknameSchema = z
+  .string()
+  .trim()
+  .min(1)
+  .max(50)
+  .refine((value) => !/\p{Cc}/u.test(value), "control characters not allowed");
+
+export const languageSchema = z.enum(["ko", "en"]);
+
+export const updateProfileSchema = z
+  .object({
+    nickname: nicknameSchema.optional(),
+    preferredLanguage: languageSchema.optional(),
+  })
+  .strict()
+  .refine(
+    (value) => value.nickname !== undefined || value.preferredLanguage !== undefined,
+    "at least one field is required",
+  );
+
+export const devLoginSchema = z
+  .object({
+    nickname: nicknameSchema,
+    preferredLanguage: languageSchema.default("ko"),
+  })
+  .strict();

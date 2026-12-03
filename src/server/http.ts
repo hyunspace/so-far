@@ -1,4 +1,41 @@
-// Error responses carry a stable code; the UI maps codes to localized text.
-export function errorResponse(status: number, code: string): Response {
-  return Response.json({ error: { code } }, { status });
+import type { z } from "zod";
+
+// Developer-facing diagnostics. The UI localizes by `code`, never by message.
+const MESSAGES: Record<string, string> = {
+  NOT_FOUND: "Resource not found",
+  VALIDATION_FAILED: "Request validation failed",
+  AUTH_REQUIRED: "Authentication required",
+  AUTH_CSRF_REJECTED: "Cross-origin request rejected",
+  AUTH_ACCOUNT_INACTIVE: "Account is not active",
+};
+
+export function errorResponse(
+  status: number,
+  code: string,
+  fields?: string[],
+): Response {
+  return Response.json(
+    { error: { code, message: MESSAGES[code] ?? code, ...(fields && { fields }) } },
+    { status, headers: { "Cache-Control": "private, no-store" } },
+  );
+}
+
+// Responses are per-user, so they must never be stored by shared caches.
+export function jsonResponse(data: unknown, status = 200): Response {
+  return Response.json(data, {
+    status,
+    headers: { "Cache-Control": "private, no-store" },
+  });
+}
+
+export async function parseJsonBody<T>(
+  request: Request,
+  schema: z.ZodType<T>,
+): Promise<{ data: T } | { error: Response }> {
+  const raw: unknown = await request.json().catch(() => undefined);
+  const parsed = schema.safeParse(raw);
+  if (parsed.success) return { data: parsed.data };
+  // Report which fields failed, never the submitted values.
+  const fields = [...new Set(parsed.error.issues.map((i) => i.path.join(".") || "(body)"))];
+  return { error: errorResponse(400, "VALIDATION_FAILED", fields) };
 }
