@@ -6,7 +6,7 @@ export default defineConfig(({ mode }) => ({
     alias: { "@": path.resolve(import.meta.dirname, "src") },
   },
   test: {
-    include: ["tests/**/*.test.ts"],
+    include: ["tests/**/*.test.{ts,tsx}"],
     env: loadEnv(mode, process.cwd(), ""),
     // Integration tests share one database, so run files sequentially.
     fileParallelism: false,
