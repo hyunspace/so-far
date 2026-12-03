@@ -68,6 +68,9 @@ const ITEMS: CatalogItem[] = [
 
 export const fixtureCatalog: CatalogProvider = {
   id: "fixture",
+  async getItem(providerItemId) {
+    return ITEMS.find((item) => item.providerItemId === providerItemId) ?? null;
+  },
   async search(query) {
     const isbn = toIsbn13(query);
     const needle = query.trim().toLowerCase();

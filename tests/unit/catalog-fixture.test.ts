@@ -21,4 +21,10 @@ describe("fixture catalog provider", () => {
     const [ebook] = await search("The Little Prince");
     expect(ebook).toMatchObject({ format: "EBOOK", isbn13: null, totalPages: null, publisher: null });
   });
+
+  it("looks up one item by provider id", async () => {
+    const signal = new AbortController().signal;
+    expect(await fixtureCatalog.getItem("demian-ebook", { signal })).toMatchObject({ format: "EBOOK" });
+    expect(await fixtureCatalog.getItem("missing", { signal })).toBeNull();
+  });
 });

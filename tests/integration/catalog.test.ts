@@ -83,6 +83,7 @@ describe("GET /catalog/search", () => {
   it("reports provider failures and timeouts as CATALOG_UNAVAILABLE without leaking details", async () => {
     const failing: CatalogProvider = {
       id: "broken",
+      getItem: async () => null,
       search: () => Promise.reject(new Error("secret upstream key abc123")),
     };
     const res = await handleCatalogSearch(req("q=demian"), db, deps({ getProvider: () => failing }));
@@ -95,6 +96,7 @@ describe("GET /catalog/search", () => {
   it("aborts a slow provider after the timeout", async () => {
     const slow: CatalogProvider = {
       id: "slow",
+      getItem: async () => null,
       search: (_q, { signal }) =>
         new Promise((_, reject) => signal.addEventListener("abort", () => reject(signal.reason))),
     };

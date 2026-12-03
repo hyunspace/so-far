@@ -33,3 +33,17 @@ export const devLoginSchema = z
 export const catalogSearchSchema = z
   .object({ q: z.string().trim().min(1).max(100) })
   .strict();
+
+// The client names a catalog item and where to put it; all book metadata is
+// re-read from the provider on the server.
+export const registerBookSchema = z
+  .object({
+    providerItemId: z.string().trim().min(1).max(200),
+    target: z.discriminatedUnion("type", [
+      z.object({ type: z.literal("NEW_WORK") }).strict(),
+      z.object({ type: z.literal("EXISTING_WORK"), contentId: z.uuid() }).strict(),
+    ]),
+  })
+  .strict();
+
+export const bookIdSchema = z.uuid();

@@ -8,6 +8,9 @@ const MESSAGES: Record<string, string> = {
   AUTH_CSRF_REJECTED: "Cross-origin request rejected",
   AUTH_ACCOUNT_INACTIVE: "Account is not active",
   RATE_LIMITED: "Too many requests",
+  CATALOG_ITEM_NOT_FOUND: "Catalog item not found",
+  CATALOG_ITEM_INVALID: "Catalog item is missing required data",
+  WORK_NOT_FOUND: "Work not found",
   CATALOG_UNAVAILABLE: "Book search is temporarily unavailable",
 };
 
