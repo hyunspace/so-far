@@ -266,3 +266,22 @@ export const commentLikes = pgTable(
   },
   (t) => [primaryKey({ columns: [t.commentId, t.userId] })],
 );
+
+// Server-side web sessions. Only a SHA-256 hash of the cookie value is stored,
+// so a leaked table cannot be replayed. Deleting a row revokes the session.
+export const sessions = pgTable(
+  "sessions",
+  {
+    id: id(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id),
+    tokenHash: text("token_hash").notNull(),
+    createdAt: createdAt(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  },
+  (t) => [
+    unique("sessions_token_hash_uq").on(t.tokenHash),
+    index("sessions_user_id_idx").on(t.userId),
+  ],
+);

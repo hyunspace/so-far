@@ -6,3 +6,5 @@ export function createDb(connectionString: string) {
   const pool = new Pool({ connectionString });
   return { db: drizzle(pool, { schema }), pool };
 }
+
+export type Database = ReturnType<typeof createDb>["db"];

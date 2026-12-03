@@ -19,8 +19,9 @@ export async function setupDatabase() {
 
 export async function resetData() {
   await db.execute(sql`
-    truncate table comment_likes, comments, user_contents, book_editions,
-      books, contents, user_identities, users restart identity cascade
+    truncate table sessions, comment_likes, comments, user_contents,
+      book_editions, books, contents, user_identities, users
+      restart identity cascade
   `);
 }
 

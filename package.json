@@ -20,6 +20,7 @@
   },
   "dependencies": {
     "drizzle-orm": "0.45.4",
+    "jose": "6.2.19",
     "next": "16.4.6",
     "next-intl": "4.16.2",
     "pg": "8.23.1",
