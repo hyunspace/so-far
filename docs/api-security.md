@@ -43,7 +43,9 @@
 
 `POST /books`와 `GET /books/:bookId`는 도서 전용 메타데이터 API이며 bookId는 contents.id와 동일하다. 공통 진도/댓글 API는 contentId 기준이며 MVP에서는 BOOK 유형만 지원한다. 영상 등록/진도 API는 제공하지 않는다. 전자책만 존재하는 도서는 ISBN 및 전체 페이지 없이 등록 가능해야 한다(공급자 식별자 활용).
 
-책 등록 입력은 신뢰할 수 있는 catalog 식별자로 서버가 재조회하거나 검증한 메타데이터 사용. 진도 저장과 작성은 서버에서 판본/페이지/퍼센트 재검증. 동시 요청은 DB 트랜잭션/unique 충돌 처리. 목록 limit 기본 20, max 50 제안.
+책 등록 입력은 신뢰할 수 있는 catalog 식별자로 서버가 재조회하거나 검증한 메타데이터 사용.
+
+`PUT /contents/:contentId/progress` 본문(알 수 없는 필드는 거절): `{editionId, progressType:"PAGE", page}`, `{editionId, progressType:"PERCENT", percent}`, 또는 완독 `{editionId, completed:true}`. 페이지 모드의 퍼센트는 서버가 `floor(page*100/total_pages)`로 계산하며 클라이언트가 보낸 퍼센트는 받지 않는다. 완독은 100%(마지막 페이지 또는 100)로 저장되고, 완독 취소는 `completed`를 보내지 않고 더 낮은 진도를 명시해서 저장한다. 판본이 바뀌면 서버가 페이지를 변환하지 않으며 새 판본 기준의 값을 명시해야 하고, 응답의 `editionChanged`로 알린다. `GET /contents/:contentId/progress`는 저장된 진도가 없으면 `{progress:null}`을 반환한다. 진도 저장과 작성은 서버에서 판본/페이지/퍼센트 재검증. 동시 요청은 DB 트랜잭션/unique 충돌 처리. 목록 limit 기본 20, max 50 제안.
 
 ## 진도순 cursor 및 탐색
 - root 댓글 정렬 `(percent ASC, created_at ASC, id ASC)` 고정. 커서는 동일 정렬 키의 불투명 토큰이며 content ID/필터 일치 확인. OFFSET 사용하지 않는다.

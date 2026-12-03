@@ -14,13 +14,11 @@
 - [x] MVP 스키마 migration(CONTENT + BOOK 1:1, USER_CONTENT, COMMENT.content_id), FK/UQ/CHECK, BOOK 타입만 허용, DB integration tests. (M1-1)
 - [x] 진도 비교/스포일러 가시성 순수 함수와 경계 테스트. (M1-2)
 - [x] 내부 USER/identity mapping, 세션, 토큰 검증 모듈, 개발 전용 모의 로그인과 dev seed. 개발 모의 인증 production 차단. (M1-3)
-- [ ] 개발 전용 스토리지 adapter는 이미지 기능(M3)에서 함께 구현.
 - [x] 프로필(`/me`) API와 공통 에러 형식. 계정 삭제(`DELETE /me`)는 정책 확정 후. (M1-4)
 - [x] 도서 검색 API adapter 및 fixture. 실제 공급자 계약/비용/저장 조건 확인 전 외부 호출은 테스트용만. 실제 공급자 연동은 미완료. (M1-5)
 - [x] 책/판본 등록(새 작품 또는 기존 작품에 판본 추가), 중복/동시 생성 방지, 작품·판본 조회. 전자책 단독/ISBN 없음/페이지 없음 테스트. (M1-6)
 - [x] 같은 작품 후보 추천(저자 일치 + 제목 일치/포함)과 등록된 작품 검색으로 기존 작품에 판본 연결. (M1-6)
-- [ ] 직접 등록 정책 검토(검색 미지원 도서). (M5와 연계)
-- [ ] 읽는 책/진도 조회·저장 API(공통 contentId). (M1-7)
+- [x] 읽는 책/진도 조회·저장 API(공통 contentId). (M1-7)
 
 ## M2. 스레드와 시그니처 UX
 - [ ] 기존 HTML의 디자인을 React 컴포넌트로 구현, 모바일 반응형. (M2-1)
@@ -33,7 +31,7 @@
 ## M3. 발췌 이미지 및 안전
 - [ ] 1장/4MB UX, 크롭/압축/EXIF 제거/미리보기/확대.
 - [ ] OCR 한국어/영어 비교 테스트 및 초기 분량 정책 확정(사용자 승인).
-- [ ] 서버 업로드 검증, OCR 처리, private storage adapter, staging 및 정리.
+- [ ] 서버 업로드 검증, OCR 처리, 개발 전용 스토리지 adapter와 private storage adapter, staging 및 정리.
 - [ ] 이미지 접근 게이트/단기 URL, 스포일러/부모 숨김 테스트.
 - [ ] 신고 UI 및 API, 운영자 검토/숨김/복구, 저작권 신고 경로.
 - [ ] 번역 공급자 및 데이터 조건 검토, 확정 후 요청 기반 번역 및 cache. 미확정이면 flag off 유지.
