@@ -1,0 +1,31 @@
+# Local development database only. Never reuse these credentials elsewhere.
+services:
+  db:
+    image: postgres:17
+    container_name: so-far-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: sofar
+      POSTGRES_PASSWORD: sofar_dev_only
+      POSTGRES_DB: so_far_dev
+    ports:
+      # 5433 on the host avoids a clash with a locally installed PostgreSQL on 5432.
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - so_far_pgdata:/var/lib/postgresql/data
+    configs:
+      - source: init_test_db
+        target: /docker-entrypoint-initdb.d/01-test-db.sql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U sofar -d so_far_dev"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+configs:
+  init_test_db:
+    # Separate database so integration tests never touch development data.
+    content: CREATE DATABASE so_far_test;
+
+volumes:
+  so_far_pgdata:

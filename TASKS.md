@@ -1,35 +1,187 @@
 # TASKS — 개발 순서 및 워크로그
 
-상태: 모든 구현 작업 미착수. 문서는 구현 완료 증거가 아니다. 단계별로 코드 작성/테스트를 완료하고 다음 단계로 진행. 유료 AWS 리소스 생성과 운영 배포는 사용자 승인 필요.
+상태(2026-12-03) — M0-2~M0-8 초기 구성 파일이 작업 트리에 있다. 기존 워크로그에서 모바일 뷰포트 수동 확인은 미실행으로 기록했다. M0-9는 별도 승인 범위이며 M1 제품 스키마와 기능은 미착수다. 유료 AWS 리소스 생성과 운영 배포는 사용자 승인 필요.
 
-## M0. 부트스트랩
-- [ ] 기존 저장소/환경 확인, PRD/AGENTS/docs 읽기, 구현 계획 및 미확정 사항 정리.
-- [ ] Next.js + TypeScript + Tailwind + next-intl 초기화, ko/en UI 기본 구조, lint/typecheck/test/build.
-- [ ] Docker Compose PostgreSQL, Drizzle migration, `.env.example`, gitignore, dev seed, 개발 전용 인증/스토리지 adapter.
+범례: 우선순위 P0(출시 필수·선행) / P1(출시 필수) / P2(출시 전 권장). `DoD` = 완료 기준, `검증` = 실행할 명령/테스트. 사용자 결정 필요 항목은 §1.4의 `D-번호`로 참조한다.
 
-## M1. 핵심 데이터/인증/책
-- [ ] MVP 스키마 migration(CONTENT + BOOK 1:1, USER_CONTENT, COMMENT.content_id), FK/UQ/CHECK, BOOK 타입만 허용, DB integration tests.
-- [ ] 내부 USER/identity mapping 및 Cognito 인증 adapter. 개발 모의 인증 production 차단.
-- [ ] 도서 검색 API adapter 및 fixture. 실제 공급자 계약/비용/저장 조건 확인 전 외부 호출은 테스트용만.
-- [ ] 책/판본 등록 및 동일 작품 후보 선택, 중복/동시 생성 방지. 전자책 단독/ISBN 없음/페이지 없음 테스트. 공급자 검색 범위 확인, 직접 등록 정책은 검토 후 결정.
-- [ ] 프로필/읽는 책/진도 조회·저장 API(공통 contentId).
+---
 
-## M2. 스레드와 시그니처 UX
-- [ ] 기존 HTML의 디자인을 React 컴포넌트로 구현, 모바일 반응형.
-- [ ] 숫자/slider/책장 넘김 상태 동기화 및 저장, 페이지와 % 모드.
-- [ ] 댓글 목록 진도순 cursor, 무한 스크롤, seek 탐색, 세로 책갈피와 기준선.
-- [ ] 스포일러 게이트(부모/신고/삭제 포함), reveal API 및 UI, 캐시 보안 테스트.
-- [ ] 댓글/대댓글, 수정/삭제, 좋아요. 원문/진도 스냅샷 처리.
+## 1. 요구사항 및 환경 분석 (2026-12-02)
 
-## M3. 발췌 이미지 및 안전
-- [ ] 1장/4MB UX, 크롭/압축/EXIF 제거/미리보기/확대.
+### 1.1 초기 부트스트랩 전 저장소 및 로컬 환경
+
+| 항목 | 확인 결과 | 영향 |
+|---|---|---|
+| 저장소 | `main`, 커밋 2개(docs only), 앱 코드 없음 | 재사용할 기존 코드 없음. 새로 초기화 |
+| `.gitignore` | 없음. `.DS_Store`가 **이미 추적 중** | M0에서 `.gitignore` 추가, 추적 해제(`git rm --cached`)는 커밋 승인 시 함께 처리 |
+| Node / npm | Node v26.0.0, npm 11.12.1 | Next 16(>=20.9), Vitest 5(>=26 지원), ESLint 10 모두 허용 범위. `engines`/`.nvmrc`로 고정 |
+| Docker | **미설치** (`docker`, `colima`, `orbstack`, `podman` 없음) | **M0 Docker Compose PostgreSQL 실행 불가** → D-01 |
+| 로컬 PostgreSQL | Homebrew PostgreSQL **14.17**이 5432 포트에서 실행 중 | Compose DB와 포트 충돌. 14는 RDS 목표 버전과 다를 수 있음. 개발 DB로 임의 사용 금지 → D-01 |
+| AWS CLI | **미설치**, 인증 미확인 | M0~M3은 불필요. M4 전에 설치/인증 확인. 실제 AWS 리소스 생성 없음 |
+
+### 1.2 기술 스택 호환성 검토 (npm registry 조회 기준, 2026-12-02)
+
+| 패키지 | 최신 | 검토 |
+|---|---|---|
+| next | 16.4.6 | App Router, Node >=20.9. 채택 후보. lockfile로 고정 |
+| react / react-dom | 19.3.1 | next peer 범위(^19) 충족 |
+| typescript | **7.0.2** | 네이티브 포트 메이저 버전. Next/ESLint(typescript-eslint)/Drizzle 호환이 **검증 필요**. 비호환 시 5.x/6.x로 고정 → D-02 |
+| tailwindcss | 4.3.5 | v4(CSS 기반 설정, `@tailwindcss/postcss`). 프로토타입 CSS 변수/keyframes 이식 가능 |
+| drizzle-orm / drizzle-kit | 0.45.4 / 0.31.11 | 0.x 버전. 마이너 업데이트 시 변경 가능 → 정확한 버전 고정. SQL migration 생성/검토 후 적용 |
+| next-intl | 4.16.2 | next ^16 peer 지원. 서버 컴포넌트에서 사용 가능 |
+| vitest | 5.1.2 | Node 26 지원. 단위/통합 테스트 |
+| eslint / eslint-config-next | 10.16.0 / 16.4.6 | flat config. `eslint-config-next`가 ESLint 10을 지원하는지 설치 시 확인, 아니면 9로 고정 |
+| pg 또는 postgres | 8.23.1 / 4.2.0 | Drizzle 지원 드라이버. `pg` 제안(RDS TLS 설정 사례 풍부) → D-03 |
+| zod | 4.6.7 | 서버 입력 검증 필수(AGENTS). 최소 도입 |
+| @playwright/test | 1.65.2 | 모바일 뷰포트/접근성 검증용. **M2에서 도입 여부 확정**(M0에는 넣지 않음) |
+
+기술적 실현 가능성 결론: 문서의 스택(Next.js + Drizzle + PostgreSQL + next-intl + Tailwind)은 모두 충돌 없이 조합 가능. 위험은 (1) TypeScript 7 도구 체인 호환, (2) Docker 부재, (3) 프로토타입의 책장 애니메이션을 React에서 재현할 때의 성능(제한된 leaf 레이어 재사용), (4) 서버 OCR 처리량(M3)이다.
+
+### 1.3 문서 간 충돌 및 누락
+
+PRD가 기준이다. 아래는 임의로 해결하지 않고 기록하며, "잠정 처리"는 사용자 승인 전까지 구현에서 쓰는 안전한 기본값이다.
+
+| # | 충돌/누락 | 위치 | 잠정 처리 |
+|---|---|---|---|
+| C-01 | 프로토타입은 이미지 4장/10MB, 다중 선택 `multiple`. 최종 정책은 1장/4MB | v2.html ↔ PRD FR-07 | 최종 정책 적용(AGENTS에 명시). 프로토타입 복제 안 함 |
+| C-02 | 프로토타입의 종이책/전자책 탭은 사용자가 임의 전환. 데이터 모델은 모드가 판본 `format`/`progress_type`에 종속, 판본 변경 시 진도 재확인 | v2.html ↔ ux.md/data-model.md | **확정(2026-12-02):** 데이터 모델 기준. 모드(PAGE/PERCENT)는 판본 format/progress_type에서 결정. 프로토타입의 임의 탭 전환은 따르지 않음 |
+| C-03 | 프로토타입 스포일러 가림은 **클라이언트 JS에서 본문을 이미 보유**한 채 숨김, 리빌도 로컬 | v2.html ↔ AGENTS 제품 규칙 | 복제 금지. 서버가 본문을 아예 내려주지 않음. 시각 요소만 이식 |
+| C-04 | 프로토타입은 1% 단위 그룹 DOM에 `children[p]` 인덱스로 점프. 실제는 댓글 있는 %만 존재하며 cursor/seek API 사용 | v2.html ↔ api-security.md | 시각/인터랙션만 유지, 데이터 계층은 cursor 기반으로 재구현 |
+| C-05 | 프로토타입의 페이지 모드 진도 비교는 퍼센트만 사용. 규칙은 동일 판본이면 페이지 우선 | v2.html ↔ FR-05 | 규칙 구현은 `lib/`의 순수 함수 + 경계 테스트 |
+| C-06 | 환경 변수명 불일치: `S3_BUCKET`, `BOOK_API_KEY`(architecture) vs `AWS_S3_BUCKET`(aws-setup) | architecture.md ↔ aws-setup.md | **확정:** `AWS_S3_BUCKET` 사용(AWS 접두 일관). 책 API는 공급자 확정 후 이름 확정. M0는 `DATABASE_URL`, `APP_ENV` 등 필요한 것만 |
+| C-07 | `server/repositories/`는 "필요할 때만" vs AGENTS "과도한 추상화 지양" | architecture.md ↔ AGENTS.md | 처음에는 repositories 생략. `services`가 Drizzle 쿼리를 직접 사용. 중복이 생기면 도입 |
+| C-08 | 댓글 수정 시 스냅샷: "스포일러 기준이 낮아지지 않도록 재검증" vs "원래 스냅샷보다 낮추지 않고 필요하면 상향/재검토" — 상향 허용 여부, 판본 변경 시 정책이 모호 | FR-06 ↔ data-model.md | **확정(2026-12-02):** 댓글을 수정해도 작성 당시의 `percent/page/edition` 스냅샷은 불변. 사용자 진도 변경으로도 바뀌지 않음 |
+| C-09 | 같은 %에서 정렬은 `(percent, created_at, id)`, 노출 판단은 페이지 우선 → 같은 % 내 일부만 숨김 가능. 구분선 위치 정확도 한계 | api-security.md ↔ ux.md | UX 문서에 "대략적 위치" 명시되어 있으므로 서버 visibility를 신뢰 |
+| C-10 | reveal 증표 방식(서명 토큰 vs 세션 저장소), 만료/무효화 정책 미결정 | api-security.md | M2 reveal 구현 전 D-08. 잠정: 서버 세션에 `(user, comment)` 단위로 저장, 진도 감소/재가리기/로그아웃 시 폐기 |
+| C-11 | 웹 세션 라이브러리/방식(Cognito + HttpOnly 쿠키) "라이브러리 선택 후 설계"로 미정 | api-security.md | M1 인증 작업 전 D-04. M0~M1 초반은 dev 모의 인증 |
+| C-12 | 비로그인 접근 범위는 "초기 정책으로 제안" 상태 | FR-01 | 제안 그대로: 검색/작품 메타데이터만 공개. 스레드 본문은 로그인+진도 설정 후 |
+| C-13 | 닉네임 중복 정책 미확정, 계정 삭제/보존 기간 미확정 | data-model.md | 닉네임 중복 허용(제안). 삭제 흐름 구현은 M4 정책 확정 후 |
+| C-14 | 한국어 300자/영어 150단어/신고 3명/이미지 압축 수치는 후보. OCR 엔진 미확정. "4MB"의 MB/MiB 정의 | moderation-media.md | 상수 파일에 후보값 + 상태 주석. 4MB=4,000,000 bytes(제안). M3에서 확정 |
+| C-15 | 번역 공급자 미확정 | FR-09 | 기능 플래그 off + 테스트 전용 mock adapter. 외부 전송 없음 |
+| C-16 | 도서 검색 API(알라딘 등)의 전자책/ISBN 없음 지원 범위, 이용조건, 캐시/저장 허용 범위 미확인 | FR-02 | M1 검색은 fixture adapter만. 실제 호출은 약관 확인 후 D-09 |
+| C-17 | `NEXT_PUBLIC_` 변수 금지 vs 클라이언트가 Cognito 호스티드 UI URL이 필요할 수 있음 | aws-setup.md ↔ api-security.md | 서버 라우트에서 리다이렉트 처리하여 공개 변수를 두지 않는 방식 우선 |
+| C-18 | 신고 집계 시 FLAGGED/UNDER_REVIEW 상태 전이를 누가(자동/운영자) 수행하는지 불명확. "서로 다른 3명"은 후보 | moderation-media.md | M3까지: 신고 접수만, 상태 변경은 운영자 수동. 자동 숨김 없음 |
+| C-19 | `.DS_Store` 추적 중, `.gitignore` 부재 | 저장소 | M0-8에서 처리 |
+| C-20 | 판본·진도 스냅샷 불변 결정(C-08)과 달리 데이터 모델은 본문 수정 시 스냅샷 상향을 언급한다. | data-model.md 댓글 절 ↔ C-08·FR-06 | 기존 C-08 결정을 작업 기준으로 참조한다. 스냅샷보다 앞선 내용을 수정으로 추가할 때의 검토 흐름은 M2-7 전에 확인한다. |
+| C-21 | FR-07은 원본 보관 없이 업로드 전 4MB 상한을 요구한다. 압축본만 업로드하면 서버는 원본 크기를 확인할 수 없다. | FR-07 ↔ moderation-media.md | M3에서 원본 제한 검증 범위와 서버가 받는 파일의 상한을 명확히 한다. |
+
+### 1.4 사용자 결정/검증이 필요한 사항
+
+M0 착수 전 검토 기록(D-01~D-03의 실제 선택은 §5 참고):
+
+- **D-01 로컬 PostgreSQL 실행 방식** — Docker가 없다. 선택지: (a) Docker Desktop 또는 Colima 설치 후 Compose 사용(AGENTS/aws-setup 방침과 일치, **권장**), (b) 임시로 Homebrew PG14 사용(포트/버전 불일치, 방침과 다름). 설치는 사용자가 직접 하거나 승인한다. 승인 전까지 `compose.yaml`은 작성하되 실행 검증은 미실행으로 기록.
+- **D-02 TypeScript 버전** — 7.0.2(최신)를 시도하고 도구 체인 비호환 시 6.x/5.x로 고정할지. 잠정: 7 설치 시도 → 문제 있으면 호환 가능한 최신 안정 버전으로 고정하고 기록.
+- **D-03 DB 드라이버** — `pg`(제안) vs `postgres`.
+- ~~D-05 진도 UI 모드 모델~~ — 확정: 데이터 모델 기준(C-02). ~~D-07 댓글 수정 스냅샷~~ — 확정: 스냅샷 불변(C-08).
+
+M1~M2 전 필요: D-04 웹 세션 방식, D-06 UI 언어 라우팅(제안: URL prefix 없이 쿠키 + 사용자 설정, 공유 링크 안정), D-08 reveal 증표 방식, D-09 도서 API 공급자.
+
+M3 전 필요: OCR 엔진/분량 기준, 신고 임계값, 번역 공급자. M4 전 필요: AWS 예산·인스턴스·약관/개인정보/저작권/계정 삭제 정책, 서비스명/도메인.
+
+---
+
+## 2. 프로젝트 디렉터리 구조 제안
+
+architecture.md를 기반으로 하되 C-07에 따라 `repositories`를 생략한다. 기능 UI는 `features/`, 순수 규칙은 `lib/`에 둔다.
+
+```
+src/
+  app/
+    [...]                  # 페이지 (홈/검색, 스레드, 프로필, 운영자)
+    api/v1/                # Route Handlers: 입력 검증 → service 호출 → 응답만 담당
+  features/                # 클라이언트 UI 모듈: progress/ thread/ composer/ ...
+  components/              # 공통 UI
+  server/
+    auth/                  # 토큰 검증, 내부 USER 매핑, dev mock(production fail closed)
+    db/                    # Drizzle schema, client
+    services/              # 비즈니스 로직, 가시성 판단(스포일러 게이트)
+    integrations/          # catalog / storage / translation / ocr 얇은 adapter
+  i18n/                    # request.ts, messages/ko.json, messages/en.json
+  lib/                     # 순수 함수: 진도 비교, ISBN 검증, cursor, zod 스키마, 에러 코드
+drizzle/                   # migration SQL + meta
+tests/
+  unit/ integration/ e2e/  # e2e는 M2 이후
+scripts/                   # 로컬 보조(seed 등). scripts/aws/ 는 M4
+compose.yaml  drizzle.config.ts  .env.example  .nvmrc
+```
+
+규칙: 클라이언트 번들에서 `server/`를 import하지 않는다(`server-only` 패키지 또는 ESLint 제한으로 강제 — M0-5 DoD에 포함).
+
+---
+
+## 3. MVP와 후속 범위
+
+| 구분 | MVP (M0~M4) | 후속 (M5 이후) |
+|---|---|---|
+| 콘텐츠 | BOOK만. CONTENT/BOOK/BOOK_EDITION | VIDEO, 회차, 타이머 — 테이블/UI **미생성** |
+| 인증 | Google(Cognito), 내부 user id, 개발 mock | 이메일 OTP, Apple |
+| 진도/스레드 | 페이지·% 진도, 진도순 cursor, 세로 책갈피, 댓글/대댓글, 좋아요 | 최신/인기순, 알림 |
+| 보호 | 서버 가시성 게이트, reveal, 신고, 운영자 검토 | AI 판별, 자동 제재, 판본 anchor 매핑 |
+| 이미지 | 1장/4MB, 크롭·압축, 서버 OCR 검증, private S3 | OCR 번역, 형광펜 |
+| 다국어 | ko/en UI, 원문 유지, 번역은 플래그 off(공급자 확정 시 on) | 추가 언어 |
+| 운영 | AWS 배포, 예산 알림, 백업 | Terraform/ECS/CloudFront |
+
+---
+
+## 4. 작업 계획
+
+공통 DoD(모든 작업): lint·typecheck·관련 테스트 통과, 새 환경 변수는 `.env.example`(이름·설명만), 의존성/설정/migration 변경 기록, 이 파일에 워크로그와 **실제 실행한 검증 명령 및 결과** 기록, 미구현/모의/미확정 명시. 커밋은 작업 단위(하나의 논리 변경)로 제안하며 승인 없이 커밋/푸시하지 않는다. 브랜치는 `<type>/<short-description>`.
+
+의존 관계 요약: `M0-2 → M0-3·M0-4·M0-5`, `M0-2·M0-6 → M0-7`, `M0-1 ~ M0-8 → M1`. M1 스키마(M1-1)는 인증·책·진도 API의 전제. M2 UI는 M1-7(진도 API) 이후 서버 연동, 그 전에는 mock 데이터로 컴포넌트 개발 가능하나 **mock 본문이 스포일러 게이트를 우회하는 구조는 금지**.
+
+### M0. 부트스트랩 (이번 승인 범위)
+
+| ID | 작업 | 우선 | 의존 | DoD | 검증 |
+|---|---|---|---|---|---|
+| M0-1 | 저장소/환경 확인, 문서 분석, 계획·미확정 정리 | P0 | - | 이 문서 §1~§5 작성, 사용자 승인 | 사용자 승인(진행 중) |
+| M0-2 | Next.js(App Router) + TypeScript(strict) 초기화. `src/` 구조, 버전·lockfile 고정, `.nvmrc`/`engines` | P0 | D-02 | `npm run dev/build` 동작, `strict` + `noUncheckedIndexedAccess`, 불필요한 보일러플레이트(샘플 페이지/에셋) 제거 | `npm run typecheck`, `npm run build` |
+| M0-3 | Tailwind CSS 설정, 프로토타입 디자인 토큰(`--bg/--paper/--ink/--green/--blue/--line`, 폰트 스택) 이식, 모바일 중심 루트 레이아웃(최대폭 480, `100dvh`, safe-area) | P0 | M0-2 | 토큰이 Tailwind 테마에서 사용 가능, 360/430px 렌더 확인 | `npm run build`, 모바일 뷰포트 수동 확인 |
+| M0-4 | next-intl: `ko`/`en` 메시지, 서버/클라이언트 사용 예, 로케일 결정(쿠키 → 사용자 설정 → Accept-Language), 하드코딩 문구 금지 | P0 | M0-2 | 최소 2개 문자열(브랜드 슬로건, 안내문)이 ko/en 전환, ko/en 키 불일치 테스트 | Vitest(메시지 키 동일성), 수동 전환 확인 |
+| M0-5 | ESLint(next + jsx-a11y), Vitest(+jsdom 필요 시 Testing Library), 스크립트: `lint`, `typecheck`, `test`, `build`; `server-only` 경계 규칙 | P0 | M0-2 | 모든 스크립트 성공, 샘플 단위 테스트 1개 | `npm run lint && npm run typecheck && npm test && npm run build` |
+| M0-6 | `compose.yaml`: PostgreSQL(개발 DB + 별도 테스트 DB), 볼륨, healthcheck, 포트 `5433` 제안(호스트 5432 충돌 회피), 개발 전용 계정 | P0 | D-01 | `docker compose up -d` 후 healthy. 비밀 없는 개발 기본값만 | `docker compose ps`, `psql` 연결 — **Docker 설치 전에는 미실행으로 기록** |
+| M0-7 | Drizzle 설정(`drizzle.config.ts`, 클라이언트 모듈, `db:generate/migrate/studio` 스크립트), DB 연결 통합 테스트, 빈 baseline migration 절차 문서화 | P0 | M0-2, M0-6, D-03 | migration이 SQL 파일로 생성·적용·재적용 멱등, 테스트 DB에서 통합 테스트 통과, 운영 수동 DDL 금지 문구 | `npm run db:migrate`, `npm run test:integration` |
+| M0-8 | `.env.example`(DATABASE_URL, APP_ENV 등 이름+설명), `.gitignore`(`.env*` 단 `.env.example` 제외, `.next`, `node_modules`, `.DS_Store` 등), 추적 중인 `.DS_Store` 해제 | P0 | M0-2 | 실제 값 없음, `git status`에 불필요 파일 없음 | `git status`, `git check-ignore -v .env .DS_Store` |
+| M0-9 | 개발 전용 인증/스토리지 adapter 골격 + dev seed. **production 환경에서 mock은 즉시 실패(fail closed)** + 테스트 | P1 | M0-7 | `APP_ENV=production`에서 mock 사용 시 부팅/호출 실패 테스트 | `npm test` |
+
+M0-9는 TASKS 원안에는 있으나 이번 요청의 M0 목록에는 없으므로, M0-2~M0-8 완료 보고 후 별도 확인을 받고 진행한다.
+
+### M1. 핵심 데이터/인증/책
+
+| ID | 작업 | 우선 | 의존 | DoD | 검증 |
+|---|---|---|---|---|---|
+| M1-1 | MVP 스키마 migration: users, user_identities, contents(CHECK `BOOK`), books, book_editions, user_contents, comments(복합 FK/CHECK/인덱스), comment_likes. 이미지/신고/번역 테이블은 M3에서 | P0 | M0-7 | data-model.md 제약(UQ/CHECK/FK) 모두 구현, down/재생성 절차 기록 | DB 통합 테스트: ISBN 중복, 0/100, page 범위, BOOK 상세 일치, VIDEO 거절, ISBN/페이지 NULL, 부모-작품 일치, 좋아요 중복 |
+| M1-2 | 진도/가시성 순수 함수(`lib/`): 페이지 우선·% 비교, floor 계산, 완독 처리 | P0 | M0-5 | api-security.md 테스트 목록의 경계 전부 | Vitest: 40/41%, 121p vs 120p, 다른 판본, 0/100, 완독 취소 |
+| M1-3 | 인증: 토큰 검증 모듈(issuer/서명/만료/token_use/client), `(issuer, subject)→user_id`, 이메일 병합 금지, 세션 방식 | P0 | M1-1, D-04, M0-9 | 위조/만료 토큰 거절, 신규 사용자 생성 멱등, dev mock fail closed. 실제 Cognito 연동은 M4 | 단위/통합 테스트(로컬 서명 키로 JWT 테스트) |
+| M1-4 | `/api/v1/me` GET/PATCH(닉네임·언어), 일관된 에러 코드/응답 형식, zod 검증 | P1 | M1-3 | 소유권/입력 검증 테스트 | API 통합 테스트 |
+| M1-5 | 도서 검색 adapter(+fixture) 및 `GET /catalog/search`: 기존 작품 후보 포함, 외부 호출은 테스트용만 | P1 | M1-1, D-09 | 서버에서만 API 키 사용, 레이트리밋 자리, 공급자 교체 가능한 얇은 모듈 | adapter 단위 테스트(fixture) |
+| M1-6 | `POST /books` 등록(멱등·동시성), 후보 작품 선택/신규 생성, 전자책 단독/ISBN 없음/페이지 없음 | P0 | M1-1, M1-5 | 동시 요청에도 중복 없음, 서버가 catalog 식별자로 재검증 | 동시성·중복 통합 테스트 |
+| M1-7 | 진도 `GET/PUT /contents/:id/progress`, `GET /me/contents`: 서버 재검증, 판본 변경 시 재확인 | P0 | M1-2, M1-3, M1-6 | 타인 진도 수정 불가, 저장 실패 시 기존 값 유지, 댓글 스냅샷 영향 없음 | 통합 테스트 |
+
+### M2. 스레드와 시그니처 UX
+
+| ID | 작업 | 우선 | 의존 | DoD | 검증 |
+|---|---|---|---|---|---|
+| M2-1 | 홈/검색/검색 결과/온보딩(닉네임·언어) 화면, 로딩/빈/오류 상태 | P1 | M1-4~M1-6 | 360~430px, 키보드/스크린리더 접근성 | 수동 + 컴포넌트 테스트 |
+| M2-2 | 스레드 헤더 + 진도 카드(`draftProgress/savedProgress/scrollProgress` 분리 상태). 숫자·slider·swipe·이전/다음 동기화, 저장 중/실패/성공 | P0 | M0-3, M1-7, D-05 | 저장 전 서버 진도 불변, 입력 검증(빈값/소수/범위), reduced-motion | 컴포넌트 테스트(상태 동기화), 수동 모바일 |
+| M2-3 | 책장 넘김 애니메이션: 제한된 leaf 레이어 재사용, `transform/opacity`, 수직 스크롤 충돌 방지 | P1 | M2-2 | 프로토타입과 동등한 느낌, 연속 드래그 시 DOM 28개 이하 유지 | 수동 + 성능 확인(실기기) |
+| M2-4 | 댓글 목록 API: 진도순 cursor, `fromPercent` seek, 서버 가시성 함수 적용(부모/신고/삭제 포함), `Cache-Control: private, no-store` | P0 | M1-1, M1-2, M1-7 | 열람 가능한 응답에 댓글 스냅샷과 판본 표시용 DTO 포함, 숨김 응답에 판본 객체·본문·이미지·번역·미리보기 필드 없음, cursor 중복/누락 없음 | 통합 테스트: api-security.md의 가시성/부모-자식 시나리오 전부 |
+| M2-5 | 무한 스크롤 UI, 세로 책갈피 rail(IntersectionObserver, 저장 책갈피·탐색 점 분리, 드래그 seek, 오래된 응답 무시), 빈 구간/끝/실패 처리, "여기까지 읽었어요" 구분선 | P0 | M2-4 | 스크롤/드래그가 저장 진도를 바꾸지 않음, 접근 가능한 slider/점프 입력 | 컴포넌트 테스트 + 수동, 필요 시 Playwright 도입(승인) |
+| M2-6 | reveal API(`POST /comments/:id/reveal`)와 UI, 증표 사용자/댓글 바인딩, 진도 변경 시 재평가 | P0 | M2-4, D-08 | 부모 숨김 시 reveal 불가 규칙, 관리 숨김은 우회 불가, 숨김 카드 높이 유사 | 통합 테스트(증표 교체/만료) |
+| M2-7 | 댓글/대댓글 작성·수정·삭제, 좋아요 멱등, 판본/진도 스냅샷, 깊이 1 제한, 원문 또는 이미지 필수 규칙(M3 전에는 텍스트 필수) | P0 | M2-4, C-08 | 타인 글 수정/삭제 불가, soft delete 본문 비노출, 동시 좋아요 안전 | 통합 테스트 |
+| M2-8 | 스포일러 경로 권한 테스트 총정리: 목록·상세·대댓글·번역(mock)·이미지(placeholder)·공유·캐시·SSR 직렬화 | P0 | M2-4~M2-7 | AGENTS 완료 기준의 모든 경로에 테스트 존재 | `npm test` 전체 |
+| M2-9 | 모바일 접근성/반응형 검증(360/390/430, iOS Safari/Android Chrome 실기기) | P1 | M2-1~M2-7 | 수용 테스트(ux.md) 항목 체크 및 댓글·대댓글의 작성 당시 판본과 진도 표시 확인 | 수동 체크리스트를 이 파일에 기록 |
+
+### M3. 발췌 이미지 및 안전 (요약, 착수 전 세분화)
+
+- [ ] 1장/4MB UX, 크롭/압축/EXIF 제거/미리보기/확대. (프로토타입의 4장/10MB 로직 복제 금지)
 - [ ] OCR 한국어/영어 비교 테스트 및 초기 분량 정책 확정(사용자 승인).
 - [ ] 서버 업로드 검증, OCR 처리, private storage adapter, staging 및 정리.
 - [ ] 이미지 접근 게이트/단기 URL, 스포일러/부모 숨김 테스트.
 - [ ] 신고 UI 및 API, 운영자 검토/숨김/복구, 저작권 신고 경로.
 - [ ] 번역 공급자 및 데이터 조건 검토, 확정 후 요청 기반 번역 및 cache. 미확정이면 flag off 유지.
 
-## M4. 실제 AWS 배포
+### M4. 실제 AWS 배포 (사용자 승인 필수, 계획만 유지)
+
 - [ ] AWS 계정/IAM/MFA/예산 알림, 서울 리전 비용 견적 및 구성 승인.
 - [ ] Cognito/Google OAuth 실제 연동과 콜백 검증.
 - [ ] VPC/SG/RDS private, PostgreSQL migration 및 backup/restore test.
@@ -38,7 +190,10 @@
 - [ ] 운영 배포 전 테스트/약관/개인정보/저작권/계정 삭제 정책 확인, 모의 기능 없는지 점검.
 - [ ] 실제 모바일 테스트(iOS/Android) 및 사용자 테스트 시작. GitHub Actions/CloudWatch 운영 보완.
 
-## M5. 사용자 검증 후 후보(미확정)
+### M5. 사용자 검증 후 후보 (미확정)
+
+판본별 댓글 필터, 공동 편집형 인물 위키·관계도, Sofa 마스코트는 [후속 백로그](docs/backlog.md)에서 관리한다. MVP 작업 순서는 기존 M0~M4 계획을 따른다.
+
 - [ ] 사용자 직접 등록 정책 검토(검색 미지원 전자책/독립출판물).
 - [ ] 영상 유형/버전 및 감상 진도 모델 확장, 영화 타이머/수동 보정, 기존 커뮤니티 재사용 검증. 독서 MVP 이후 별도 결정.
 - [ ] 드라마/애니메이션 회차, 팟캐스트, 웹툰 확장 검토.
@@ -47,7 +202,11 @@
 - [ ] React Native + Expo 앱(공통 API 재사용), 앱 스토어 정책/Apple 로그인 검토.
 - [ ] 트래픽에 따른 AWS 확장 및 Terraform 도입 여부 판단.
 
-## 워크로그 템플릿
+---
+
+## 5. 워크로그
+
+양식:
 
 ```
 날짜:
@@ -59,6 +218,38 @@
 남은 문제/후속 작업:
 ```
 
-## 첫 에이전트 요청 제안
+### 2026-12-02 — M0-1 요구사항 분석 및 개발 계획
 
-PRD.md, AGENTS.md, TASKS.md, docs/ 문서를 읽고 현재 저장소를 확인해. 아직 코딩부터 시작하지 말고 M0~M2를 작은 작업 단위로 나눠 TASKS.md를 보완해 줘. 서로 충돌하거나 미확정된 정책은 따로 정리해. 계획을 검토받은 다음 M0부터 작업하자. AWS 유료 리소스 생성은 하지 마.
+- 상태: DONE (사용자 승인 대기)
+- 구현 및 변경 파일: `TASKS.md`(전면 개정). 코드/설정 변경 없음.
+- 검증: 코드 실행 없음. `node -v`(v26.0.0), `npm -v`(11.12.1), `docker`/`aws` 미설치 확인, `npm view`로 패키지 버전/peer/engines 조회, `lsof`로 5432 포트 점유(Homebrew PG14) 확인, `git ls-files`로 `.DS_Store` 추적 확인.
+- 결정/이유: `repositories` 계층 생략(C-07), `AWS_S3_BUCKET` 명칭 사용(C-06), 포트 5433 제안(5432 충돌).
+- 남은 문제: D-01(Docker), D-02(TypeScript 버전), D-03(드라이버) 결정 후 M0-2부터 진행.
+- AWS: 리소스 생성/조회 없음.
+
+### 2026-12-02 — M0-2 ~ M0-8 초기 환경 구성
+
+- 상태: DONE (M0-9 제외). 브랜치 `chore/project-setup`, 커밋 없음. 로컬 컨테이너 런타임은 Docker Desktop → **OrbStack**으로 변경(2026-12-03, 사용자 결정; compose.yaml 변경 없음).
+- 구현 및 변경 파일: `package.json`, `package-lock.json`, `.npmrc`(save-exact), `.nvmrc`(26), `tsconfig.json`, `next.config.ts`, `eslint.config.mjs`, `vitest.config.mts`, `drizzle.config.ts`, `compose.yaml`, `.gitignore`, `.env.example`, `src/app/{layout,page,globals.css,favicon.ico}`, `src/i18n/{config,request}.ts`, `src/i18n/messages/{ko,en}.json`, `src/server/db/{schema,client}.ts`, `drizzle/0000_baseline.sql`(+meta), `tests/unit/i18n.test.ts`, `tests/integration/db.test.ts`. `.DS_Store`는 git 인덱스에서만 제거(`git rm --cached`). `.env.local`은 로컬 전용(gitignore).
+- 의존성(모두 exact 고정): next 16.4.6, react/react-dom 19.3.1, next-intl 4.16.2, drizzle-orm 0.45.4, pg 8.23.1 / dev: typescript **6.0.3**, tailwindcss 4.3.5, @tailwindcss/turbopack 4.3.5, eslint 9.39.5, eslint-config-next 16.4.6, vitest 5.1.2, drizzle-kit 0.31.11, @types/*.
+- 검증(실행·성공): `npm run lint` 통과 / `npm run typecheck` 통과 / `npm test` 5건 통과 / `npm run build` 성공 / `db:generate --custom --name=baseline` 생성 확인.
+- 검증(DB, 2026-12-03, OrbStack): `docker compose up -d` → `so-far-db` healthy, PostgreSQL 17.12, `so_far_dev`/`so_far_test` 생성, 포트 `127.0.0.1:5433` / `npm run db:migrate` 성공(`drizzle.__drizzle_migrations` 1건) / `npm run test:integration` 2건 통과(migration 멱등 적용 포함) / `npm test` 5건 재통과.
+- 검증(**미실행**): 모바일 뷰포트 수동 확인(`npm run dev` 미실행).
+- 환경 메모: Docker Desktop은 sudo 비밀번호가 필요해 제 세션에서 설치 실패 후 사용자가 설치했으나 엔진이 컨테이너를 시작하지 못해 OrbStack으로 교체. OrbStack 명령은 `~/.orbstack/bin`에 있으며, `/usr/local/bin/docker`는 삭제된 Docker Desktop을 가리키는 끊어진 링크가 남아 있음(새 터미널에서 `docker`가 안 잡히면 정리 필요).
+- 결정/이유:
+  - TypeScript 7.0.2는 `typescript-eslint 8.74`가 `<6.1.0`만 지원해 lint가 실패 → D-02 방침대로 6.0.3 고정.
+  - `create-next-app` 템플릿의 `cacheComponents`/`partialPrefetching` 제거(개인화·스포일러 응답 캐시 안전성, 요청 범위 밖). `agentRules: false`로 `next dev`가 AGENTS.md를 수정하지 못하게 함.
+  - Compose DB 포트 호스트 `127.0.0.1:5433`, init SQL은 호스트 폴더 마운트 대신 inline `configs`로 지정(Desktop 폴더 권한 의존 제거). 개발/테스트 DB 분리(`so_far_dev`, `so_far_test`), 통합 테스트는 `so_far_test` 외 URL이면 즉시 실패.
+  - 로케일은 URL prefix 없이 쿠키 → Accept-Language → `ko` 순(D-06 제안안, 사용자 최종 확정은 아님).
+  - `src/components`, `src/features`에서 `@/server/*` import를 ESLint로 금지.
+  - 빈 baseline migration 사용(실제 테이블은 M1).
+  - ESLint 10은 미적용(eslint-config-next 호환 미검증, 9 유지).
+- 남은 문제: M0-9(dev 모의 인증/스토리지 adapter, seed)는 별도 승인 후 진행, 모바일 뷰포트 수동 확인, Prettier 미도입.
+
+### 2026-12-03 — 인수인계 문서 대조
+
+- 변경 파일은 `PRD.md`, `docs/ux.md`, `docs/api-security.md`, `docs/backlog.md`, `TASKS.md`다. 작품·판본 모델, 책갈피 3상태, 진도순 탐색과 서버 스포일러 게이트, 이미지 1장/4MB·OCR, 한영 UI와 영상 확장 경계는 기존 문서에 반영돼 있었다. 댓글 판본 표시는 요구사항·응답·수용 기준에 추가했고 후속 아이디어 3건은 백로그에 기록했다.
+- `git status --short --branch`로 현재 `main` 및 부트스트랩 파일의 미추적 상태를 확인했다. 이전 워크로그의 브랜치명은 당시 기록이다. `src/server/db/schema.ts`와 `drizzle/0000_baseline.sql`은 빈 기준 스키마이고, 판본 및 댓글 테이블은 데이터 모델 문서에만 있다.
+- `node -v` v26.0.0, `npm -v` 11.12.1, `docker compose ps`에서 로컬 DB healthy 확인. `npm run lint`, `npm run typecheck`, `npm test`(5건), `npm run test:integration`(2건), `npm run build`, `git diff --check`, `git diff --cached --check` 통과.
+- 이번 검증은 초기 앱과 로컬 테스트 DB 기준이다. 모바일 수동 검증과 댓글 판본 표시 기능 테스트는 미실행이다. AWS CLI는 현재 PATH에서 확인되지 않았으며 계정·리소스는 조회하지 않았다.
+- 다음 작업은 M0 초기 화면의 모바일·접근성 확인과 M1-1 도서·판본·진도·댓글 스키마다. M0-9는 기존 승인 범위를 따르고 M1-3 인증의 선행 조건으로 관리한다. 도서 공급자와 작품 매칭·사용자 확인 UX, 웹 세션, 언어 라우팅, reveal 증표, OCR·신고·번역 운영 정책은 해당 작업 전에 확정한다.
