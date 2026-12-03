@@ -16,7 +16,8 @@
     "test:integration": "vitest run tests/integration",
     "db:generate": "node --env-file-if-exists=.env.local node_modules/drizzle-kit/bin.cjs generate",
     "db:migrate": "node --env-file-if-exists=.env.local node_modules/drizzle-kit/bin.cjs migrate",
-    "db:studio": "node --env-file-if-exists=.env.local node_modules/drizzle-kit/bin.cjs studio"
+    "db:studio": "node --env-file-if-exists=.env.local node_modules/drizzle-kit/bin.cjs studio",
+    "db:seed": "docker compose exec -T db psql -U sofar -d so_far_dev -v ON_ERROR_STOP=1 -f - < scripts/seed-dev.sql"
   },
   "dependencies": {
     "drizzle-orm": "0.45.4",
