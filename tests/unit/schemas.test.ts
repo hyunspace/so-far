@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { devLoginSchema, updateProfileSchema } from "@/lib/schemas";
+import { contentNoSchema, devLoginSchema, updateProfileSchema } from "@/lib/schemas";
 
 describe("updateProfileSchema", () => {
   it("accepts a nickname, a language, or both, and trims the nickname", () => {
@@ -38,5 +38,17 @@ describe("updateProfileSchema", () => {
 describe("devLoginSchema", () => {
   it("defaults the language to ko", () => {
     expect(devLoginSchema.parse({ nickname: "a" }).preferredLanguage).toBe("ko");
+  });
+});
+
+describe("contentNoSchema", () => {
+  it("accepts plain positive integers within the 32-bit range", () => {
+    for (const ok of ["1", "42", "2147483647"]) expect(contentNoSchema.safeParse(ok).success, ok).toBe(true);
+    expect(contentNoSchema.parse("42")).toBe(42);
+  });
+  it("rejects zero, padding, signs, decimals, exponents and overflow", () => {
+    for (const bad of ["0", "01", "-1", "+1", "1.5", "1e3", " 1", "1 ", "2147483648", "99999999999", "", "abc"]) {
+      expect(contentNoSchema.safeParse(bad).success, bad).toBe(false);
+    }
   });
 });

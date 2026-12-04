@@ -3,22 +3,24 @@ import { notFound } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
 import { DevLogin } from "@/components/DevLogin";
 import { ProgressCard } from "@/components/progress/ProgressCard";
-import { contentIdSchema } from "@/lib/schemas";
+import { contentNoSchema } from "@/lib/schemas";
 import { pickTitle } from "@/lib/work-title";
 import { isDevMockAllowed } from "@/server/auth/env";
 import { getCurrentUserFromCookies } from "@/server/auth/current-user";
 import { getDb } from "@/server/db";
 import { getBook } from "@/server/services/books";
-import { getProgress } from "@/server/services/progress";
+import { findContentIdByNo, getProgress } from "@/server/services/progress";
 
-export default async function ThreadPage({ params }: PageProps<"/contents/[contentId]">) {
-  const { contentId } = await params;
-  const id = contentIdSchema.safeParse(contentId);
-  if (!id.success) notFound();
+export default async function ThreadPage({ params }: PageProps<"/contents/[contentNo]">) {
+  const { contentNo } = await params;
+  const no = contentNoSchema.safeParse(contentNo);
+  if (!no.success) notFound();
 
   const db = getDb();
+  const contentId = await findContentIdByNo(db, no.data);
+  if (!contentId) notFound();
   const [book, user, locale, t, tn] = await Promise.all([
-    getBook(db, id.data),
+    getBook(db, contentId),
     getCurrentUserFromCookies(db),
     getLocale(),
     getTranslations("Thread"),
@@ -60,7 +62,7 @@ export default async function ThreadPage({ params }: PageProps<"/contents/[conte
 
       {user ? (
         <ProgressCard
-          contentId={book.id}
+          contentNo={book.contentNo}
           editions={book.editions.map((e) => ({
             id: e.id,
             publisher: e.publisher,

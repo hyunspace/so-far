@@ -3,7 +3,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 import { handleDevLogin } from "@/server/auth/handlers";
 import { handleListComments, handleListReplies } from "@/server/comments/handlers";
 import * as schema from "@/server/db/schema";
-import { createBook, createComment, createUser, db, pool, resetData, setupDatabase } from "./helpers";
+import { createBook, createComment, createUser, db, noOf, pool, resetData, setupDatabase } from "./helpers";
 
 beforeAll(setupDatabase);
 beforeEach(() => {
@@ -45,7 +45,7 @@ type Dto = {
 type Page = { comments: Dto[]; nextCursor: string | null; hasSavedProgress: boolean };
 
 async function listAs(cookie: string, contentId: string, query = "") {
-  const res = await handleListComments(req(query, cookie), db, contentId);
+  const res = await handleListComments(req(query, cookie), db, await noOf(contentId));
   return { res, body: (await res.json()) as Page };
 }
 
@@ -57,9 +57,9 @@ function expectNoBodyFields(dto: Dto) {
 describe("GET /contents/:id/comments", () => {
   it("requires login and an existing book", async () => {
     const { contentId } = await createBook();
-    expect((await handleListComments(req(), db, contentId)).status).toBe(401);
+    expect((await handleListComments(req(), db, await noOf(contentId))).status).toBe(401);
     const { cookie } = await login();
-    expect((await handleListComments(req("", cookie), db, crypto.randomUUID())).status).toBe(404);
+    expect((await handleListComments(req("", cookie), db, "999999")).status).toBe(404);
     expect((await handleListComments(req("", cookie), db, "nope")).status).toBe(404);
   });
 
@@ -219,13 +219,13 @@ describe("GET /contents/:id/comments", () => {
     for (let i = 0; i < 3; i++) await createComment({ contentId: one.contentId, editionId: one.editionId, userId: a.id, percent: i });
     const { cookie } = await login();
     for (const q of ["?limit=0", "?limit=51", "?fromPercent=101", "?fromPercent=1.5", "?foo=1"]) {
-      expect((await handleListComments(req(q, cookie), db, one.contentId)).status, q).toBe(400);
+      expect((await handleListComments(req(q, cookie), db, await noOf(one.contentId))).status, q).toBe(400);
     }
     const { body } = await listAs(cookie, one.contentId, "?limit=1");
     const cursor = body.nextCursor!;
-    expect((await handleListComments(req(`?cursor=${cursor}&fromPercent=3`, cookie), db, one.contentId)).status).toBe(400);
-    expect((await handleListComments(req(`?cursor=${cursor}`, cookie), db, two.contentId)).status).toBe(400);
-    expect((await handleListComments(req("?cursor=garbage", cookie), db, one.contentId)).status).toBe(400);
+    expect((await handleListComments(req(`?cursor=${cursor}&fromPercent=3`, cookie), db, await noOf(one.contentId))).status).toBe(400);
+    expect((await handleListComments(req(`?cursor=${cursor}`, cookie), db, await noOf(two.contentId))).status).toBe(400);
+    expect((await handleListComments(req("?cursor=garbage", cookie), db, await noOf(one.contentId))).status).toBe(400);
   });
 
   it("never shows one reader's gate to another", async () => {

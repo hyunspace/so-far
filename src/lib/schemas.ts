@@ -84,6 +84,14 @@ export const saveProgressSchema = z.union([
 
 export const contentIdSchema = z.uuid();
 
+// Public work number used in URLs. Digits only, no sign/space/exponent, and
+// within the 32-bit identity column.
+export const contentNoSchema = z
+  .string()
+  .regex(/^[1-9]\d{0,9}$/)
+  .transform(Number)
+  .refine((n) => n <= 2_147_483_647);
+
 export const listCommentsQuerySchema = z
   .object({
     cursor: z.string().min(1).max(512).optional(),
