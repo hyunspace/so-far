@@ -3,7 +3,7 @@ import { handleCatalogSearch, type CatalogDeps } from "@/server/catalog/handlers
 import { fixtureCatalog } from "@/server/integrations/catalog/fixture";
 import type { CatalogProvider } from "@/server/integrations/catalog/types";
 import { createRateLimiter } from "@/server/rate-limit";
-import { createBook, db, pool, resetData, setupDatabase } from "./helpers";
+import { createBook, db, noOf, pool, resetData, setupDatabase } from "./helpers";
 
 beforeAll(setupDatabase);
 beforeEach(() => {
@@ -20,7 +20,7 @@ const deps = (overrides: Partial<CatalogDeps> = {}): CatalogDeps => ({
 });
 const req = (query: string, headers: Record<string, string> = {}) =>
   new Request(`http://localhost:3000/api/v1/catalog/search?${query}`, { headers });
-type Body = { items: { providerItemId: string; registration: { status: string; contentId?: string; editionId?: string } }[] };
+type Body = { items: { providerItemId: string; registration: { status: string; contentId?: string; contentNo?: number; editionId?: string } }[] };
 
 describe("GET /catalog/search", () => {
   it("works for signed-out visitors and is not cached", async () => {
@@ -37,7 +37,7 @@ describe("GET /catalog/search", () => {
     const res = await handleCatalogSearch(req("q=978-0-00-000001-9"), db, deps());
     const body = (await res.json()) as Body;
     expect(body.items).toHaveLength(1);
-    expect(body.items[0]!.registration).toEqual({ status: "REGISTERED", contentId, editionId });
+    expect(body.items[0]!.registration).toEqual({ status: "REGISTERED", contentId, contentNo: await noOf(contentId).then(Number), editionId });
   });
 
   it("marks results already registered by provider item id, even without ISBN", async () => {
@@ -49,7 +49,7 @@ describe("GET /catalog/search", () => {
       sourceItemId: "demian-ebook",
     });
     const body = (await (await handleCatalogSearch(req("q=demian"), db, deps())).json()) as Body;
-    expect(body.items[0]!.registration).toEqual({ status: "REGISTERED", contentId, editionId });
+    expect(body.items[0]!.registration).toEqual({ status: "REGISTERED", contentId, contentNo: await noOf(contentId).then(Number), editionId });
   });
 
   it("does not treat another provider's item id or a different ISBN as a match", async () => {

@@ -132,6 +132,16 @@ export async function registerBook(
   }
 }
 
+// Public work numbers for a set of content ids, for building /contents/:no links.
+export async function getContentNos(db: Database, ids: string[]) {
+  if (ids.length === 0) return new Map<string, number>();
+  const rows = await db
+    .select({ id: contents.id, contentNo: contents.contentNo })
+    .from(contents)
+    .where(inArray(contents.id, ids));
+  return new Map(rows.map((r) => [r.id, r.contentNo]));
+}
+
 export async function getBook(db: Database, contentId: string) {
   const [work] = await db
     .select({
@@ -172,6 +182,7 @@ export async function getBook(db: Database, contentId: string) {
 
 export interface WorkSummary {
   id: string;
+  contentNo: number;
   title: { ko: string | null; en: string | null; original: string | null };
   author: string;
   editions: { id: string; language: string; format: string; publisher: string | null }[];
@@ -186,6 +197,7 @@ async function loadSummaries(db: Database, ids: string[]) {
     db
       .select({
         id: contents.id,
+        contentNo: contents.contentNo,
         titleKo: contents.titleKo,
         titleEn: contents.titleEn,
         originalTitle: contents.originalTitle,
@@ -216,6 +228,7 @@ async function loadSummaries(db: Database, ids: string[]) {
       {
         summary: {
           id: w.id,
+          contentNo: w.contentNo,
           title: { ko: w.titleKo, en: w.titleEn, original: w.originalTitle },
           author: w.author,
           editions: own.map(({ id: editionId, language, format, publisher }) => ({

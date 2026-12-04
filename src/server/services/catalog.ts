@@ -1,11 +1,11 @@
 import { and, eq, inArray } from "drizzle-orm";
 import type { Database } from "../db/client";
 import { bookEditions } from "../db/schema";
-import { findCandidateWorks, type WorkSummary } from "./books";
+import { findCandidateWorks, getContentNos, type WorkSummary } from "./books";
 import type { CatalogItem, CatalogProvider } from "../integrations/catalog/types";
 
 export type Registration =
-  | { status: "REGISTERED"; contentId: string; editionId: string }
+  | { status: "REGISTERED"; contentId: string; contentNo: number; editionId: string }
   | { status: "NEW" };
 
 export interface CatalogSearchResult extends CatalogItem {
@@ -44,6 +44,11 @@ export async function searchCatalog(
       ),
   ]);
 
+  const contentNos = await getContentNos(
+    db,
+    [...new Set([...byIsbn, ...bySource].map((e) => e.bookId))],
+  );
+
   return Promise.all(
     items.map(async (item): Promise<CatalogSearchResult> => {
       const match =
@@ -52,7 +57,12 @@ export async function searchCatalog(
       if (match) {
         return {
           ...item,
-          registration: { status: "REGISTERED", contentId: match.bookId, editionId: match.id },
+          registration: {
+            status: "REGISTERED",
+            contentId: match.bookId,
+            contentNo: contentNos.get(match.bookId)!,
+            editionId: match.id,
+          },
           candidates: [],
         };
       }

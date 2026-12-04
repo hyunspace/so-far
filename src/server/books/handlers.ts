@@ -7,7 +7,7 @@ import { getCatalogProvider } from "../integrations/catalog";
 import type { CatalogProvider } from "../integrations/catalog/types";
 import { createRateLimiter, type RateLimiter } from "../rate-limit";
 import { rateLimitKey } from "../catalog/handlers";
-import { getBook, registerBook, searchWorks } from "../services/books";
+import { getBook, getContentNos, registerBook, searchWorks } from "../services/books";
 
 const DEFAULT_TIMEOUT_MS = 5000;
 
@@ -60,10 +60,12 @@ export async function handleRegisterBook(
     if (!result.ok) {
       return errorResponse(NOT_FOUND_CODES.has(result.code) ? 404 : 502, result.code);
     }
+    const contentNo = (await getContentNos(db, [result.contentId])).get(result.contentId);
     return jsonResponse(
       {
         registration: {
           contentId: result.contentId,
+          contentNo,
           editionId: result.editionId,
           created: result.created,
         },
