@@ -52,7 +52,7 @@ PRD가 기준이다. 아래는 임의로 해결하지 않고 기록하며, "잠�
 | C-07 | `server/repositories/`는 "필요할 때만" vs AGENTS "과도한 추상화 지양" | architecture.md ↔ AGENTS.md | 처음에는 repositories 생략. `services`가 Drizzle 쿼리를 직접 사용. 중복이 생기면 도입 |
 | C-08 | 댓글 수정 시 스냅샷: "스포일러 기준이 낮아지지 않도록 재검증" vs "원래 스냅샷보다 낮추지 않고 필요하면 상향/재검토" — 상향 허용 여부, 판본 변경 시 정책이 모호 | FR-06 ↔ data-model.md | **확정(2026-12-02):** 댓글을 수정해도 작성 당시의 `percent/page/edition` 스냅샷은 불변. 사용자 진도 변경으로도 바뀌지 않음 |
 | C-09 | 같은 %에서 정렬은 `(percent, created_at, id)`, 노출 판단은 페이지 우선 → 같은 % 내 일부만 숨김 가능. 구분선 위치 정확도 한계 | api-security.md ↔ ux.md | UX 문서에 "대략적 위치" 명시되어 있으므로 서버 visibility를 신뢰 |
-| C-10 | reveal 증표 방식(서명 토큰 vs 세션 저장소), 만료/무효화 정책 미결정 | api-security.md | M2 reveal 구현 전 D-08. 잠정: 서버 세션에 `(user, comment)` 단위로 저장, 진도 감소/재가리기/로그아웃 시 폐기 |
+| C-10 | reveal 증표 방식(서명 토큰 vs 세션 저장소), 만료/무효화 정책 미결정 | api-security.md | **확정(2026-12-04, D-08):** 서버에 열람 기록을 저장하지 않는다. 보기 요청은 상태 없이 매번 서버가 검증해 본문을 한 번 내려주고, 브라우저가 메모리에만 보관한다(새로고침 시 다시 가려짐). 가리기는 브라우저에서 본문을 지우는 것이며 `DELETE /comments/:id/reveal`은 만들지 않는다. 관리자 숨김 댓글은 보기 요청에도 본문 없이 관리자 숨김 상태만 응답한다. 부모가 숨겨지면 대댓글은 기본 숨김이며 각각 따로 열 수 있다(AGENTS의 "기본 숨김"과 일치). |
 | C-11 | 웹 세션 라이브러리/방식(Cognito + HttpOnly 쿠키) "라이브러리 선택 후 설계"로 미정 | api-security.md | M1 인증 작업 전 D-04. M0~M1 초반은 dev 모의 인증 |
 | C-12 | 비로그인 접근 범위는 "초기 정책으로 제안" 상태 | FR-01 | 제안 그대로: 검색/작품 메타데이터만 공개. 스레드 본문은 로그인+진도 설정 후 |
 | C-13 | 닉네임 중복 정책 미확정, 계정 삭제/보존 기간 미확정 | data-model.md | 닉네임 중복 허용(제안). 삭제 흐름 구현은 M4 정책 확정 후 |
@@ -391,3 +391,13 @@ M0-9는 M1-3에서 인증 설계와 함께 구현한다(위 결정).
 
 - `ProgressCard.tsx`와 `globals.css`에서 판본 선택, 페이지 입력, 저장 버튼의 표시 높이와 실제 영역을 32px로 맞췄다. 판본명이나 저장 문구가 여러 줄이면 높이가 늘어난다. 기존 44px 목표는 이전·다음과 완독 버튼에 적용한다. `tests/e2e/progress-card.spec.ts`에 컨트롤별 크기 확인을 반영했다.
 - 검증: `npm test` 99건, `npm run test:integration` 114건, `npm run test:e2e` 21건 통과. Chrome 360px 화면과 360·390·430px 크기 및 한·영 axe 검사 확인. `npm run typecheck`, `npm run build`, `npm run lint -- --ignore-pattern '.next-e2e/**'`, `git diff --check` 통과. 실기기 확인은 M2-9에 남아 있다.
+
+### 2026-12-04 — M2-4 댓글 목록 API와 가시성 함수
+
+- 상태: DONE(API). 브랜치 `feat/comment-feed`, 커밋 전. UI(M2-5)와 reveal API(M2-6)는 다음 작업.
+- 변경 파일: `src/lib/visibility.ts`(가시성 순수 함수), `src/server/services/comments.ts`, `src/server/comments/handlers.ts`, `src/app/api/v1/contents/[contentId]/comments/route.ts`, `src/app/api/v1/comments/[commentId]/replies/route.ts`, `src/lib/schemas.ts`(조회 query), `src/server/http.ts`(`INVALID_CURSOR`), `scripts/seed-dev.sql`(관리자 숨김·삭제·부모 숨김 대댓글 샘플), `tests/unit/visibility.test.ts`, `tests/integration/comments.test.ts`, `TASKS.md`.
+- 구현: `GET /contents/:id/comments?cursor|fromPercent&limit`(root, 기본 20/최대 50, `(percent, created_at, id)` keyset), `GET /comments/:id/replies?cursor&limit`(오래된 순). 열람 가능한 댓글만 본문·언어·판본 객체를 포함하고, 숨김 댓글은 별도 허용 목록 DTO(`visibility: HIDDEN`, `hiddenReason`, `canReveal`, 진도·작성자·좋아요/답글 수)만 반환한다.
+- 가시성 우선순위: 관리자 숨김(`UNDER_REVIEW`/`HIDDEN`) → 저장 진도 없음(`NO_PROGRESS`, reveal 불가) → 부모가 숨김이면 `PARENT`(대댓글은 기본 숨김, 개별 열기 가능) → 진도 게이트 `PROGRESS`. `FLAGGED`(신고만 접수)는 정상 노출한다(C-18: 상태 전이는 운영자 수동). 완독은 진도 게이트만 해제하고 관리자 숨김은 그대로다.
+- 결정: ① 보기 상태는 서버에 저장하지 않는다(C-10 확정). ② 삭제된 root는 목록에서 제외하고 그 대댓글 조회는 404로 처리한다(삭제 댓글 자리 표시는 M2-7에서 결정). ③ 커서는 content/부모에 묶인 base64url 토큰이며 `created_at`은 마이크로초 문자열로 보관해 정밀도 손실을 막는다. 다른 작품 커서·`cursor+fromPercent` 동시 사용은 400. ④ 진도가 없으면 목록은 200으로 모두 숨김 카드를 반환하고 `hasSavedProgress: false`로 UI가 진도 설정을 안내한다. ⑤ `fromPercent`와 스크롤은 저장 진도를 바꾸지 않음을 테스트로 고정.
+- 검증(실행·성공): `npm test` 106건(신규 7) / `npm run test:integration` 131건(신규 17: 인증·404·no-store, 진도 없음, 페이지 우선 정렬/게이트, 판본 DTO 노출/비노출, 관리자 숨김 및 완독자, 삭제·답글 수, 커서 중복/누락 없음·중간 삽입, `fromPercent`와 끝 상태, 잘못된 query·타 작품 커서, 사용자별 게이트, 대댓글 부모 숨김/관리자 숨김 케이스) / `npm run lint`, `typecheck` 통과. 개발 서버(3100)에서 seed 후 실제 호출: 숨김 응답에 `content` 키 없음, 관리자 숨김 부모의 대댓글은 `PARENT` 숨김, 익명 401, `limit=0` 400, 모든 응답 `private, no-store`. `npm run build`와 e2e는 이번 작업(UI 변경 없음)에서 미실행.
+- 남은 이슈: reveal API(M2-6)와 피드 UI(M2-5), 번역·이미지 경로의 숨김 테스트(M2-8, 해당 기능은 M3), 정지·탈퇴 작성자의 댓글 처리(계정 삭제 정책 확정 후), `likedByMe`는 M2-7. 개발 DB의 alice 진도가 3%/10p로 바뀌어 있어 seed 샘플 대부분이 숨김으로 보인다(seed는 기존 행을 덮어쓰지 않음).

@@ -15,6 +15,7 @@ const MESSAGES: Record<string, string> = {
   PROGRESS_INVALID_PERCENT: "Percent must be an integer from 0 to 100",
   PROGRESS_INVALID_PAGE: "Page must be an integer from 0 to the total page count",
   PROGRESS_PAGE_MODE_UNAVAILABLE: "This edition has no known page count; use percent",
+  INVALID_CURSOR: "Cursor is invalid or belongs to another list",
   CATALOG_UNAVAILABLE: "Book search is temporarily unavailable",
 };
 
