@@ -401,3 +401,13 @@ M0-9는 M1-3에서 인증 설계와 함께 구현한다(위 결정).
 - 결정: ① 보기 상태는 서버에 저장하지 않는다(C-10 확정). ② 삭제된 root는 목록에서 제외하고 그 대댓글 조회는 404로 처리한다(삭제 댓글 자리 표시는 M2-7에서 결정). ③ 커서는 content/부모에 묶인 base64url 토큰이며 `created_at`은 마이크로초 문자열로 보관해 정밀도 손실을 막는다. 다른 작품 커서·`cursor+fromPercent` 동시 사용은 400. ④ 진도가 없으면 목록은 200으로 모두 숨김 카드를 반환하고 `hasSavedProgress: false`로 UI가 진도 설정을 안내한다. ⑤ `fromPercent`와 스크롤은 저장 진도를 바꾸지 않음을 테스트로 고정.
 - 검증(실행·성공): `npm test` 106건(신규 7) / `npm run test:integration` 131건(신규 17: 인증·404·no-store, 진도 없음, 페이지 우선 정렬/게이트, 판본 DTO 노출/비노출, 관리자 숨김 및 완독자, 삭제·답글 수, 커서 중복/누락 없음·중간 삽입, `fromPercent`와 끝 상태, 잘못된 query·타 작품 커서, 사용자별 게이트, 대댓글 부모 숨김/관리자 숨김 케이스) / `npm run lint`, `typecheck` 통과. 개발 서버(3100)에서 seed 후 실제 호출: 숨김 응답에 `content` 키 없음, 관리자 숨김 부모의 대댓글은 `PARENT` 숨김, 익명 401, `limit=0` 400, 모든 응답 `private, no-store`. `npm run build`와 e2e는 이번 작업(UI 변경 없음)에서 미실행.
 - 남은 이슈: reveal API(M2-6)와 피드 UI(M2-5), 번역·이미지 경로의 숨김 테스트(M2-8, 해당 기능은 M3), 정지·탈퇴 작성자의 댓글 처리(계정 삭제 정책 확정 후), `likedByMe`는 M2-7. 개발 DB의 alice 진도가 3%/10p로 바뀌어 있어 seed 샘플 대부분이 숨김으로 보인다(seed는 기존 행을 덮어쓰지 않음).
+
+### 2026-12-04 — 작품 공개 번호(`content_no`)
+
+- 상태: DONE. 브랜치 `feat/comment-feed`(PR #6 머지 후 main에 맞춰 이어서 작업), 커밋 전.
+- 배경/결정: 주소에 UUID(내부 PK)가 노출되어 길고 읽기 어렵다는 사용자 의견. 내부 PK는 UUID로 유지하고, 주소와 사람이 쓰는 용도로 자동 부여되는 정수 번호를 별도 컬럼으로 둔다(알라딘·네이버 웹툰과 같은 방식). 순번 노출은 책 메타데이터가 공개 정보이고 스레드·댓글은 로그인과 진도로 서버가 막으므로 허용(등록 수·순서가 드러나는 한계 인지).
+- 변경: `contents.content_no integer GENERATED ALWAYS AS IDENTITY` + `UNIQUE`(`drizzle/0003_curly_thor.sql`, 기존 행은 순번 자동 부여, 직접 지정·재사용 불가), 페이지 `/contents/[contentNo]`, API `/api/v1/contents/[contentNo]/{progress,comments}`, `getBook`·`/me/contents` 응답에 `contentNo`, `contentNoSchema`(`^[1-9]\d{0,9}$` 및 32비트 범위), `findContentIdByNo`. UUID 형식 주소는 404로 처리(공유된 링크가 없어 호환 처리 생략). 댓글·판본 등 다른 ID와 `/books/:bookId`는 UUID 유지.
+- 검증(실행·성공): `npm test` 108건 / `npm run test:integration` 132건(번호 자동 부여·중복·수동 지정 거절 포함) / `npm run lint`, `typecheck`, `build` 통과 / 개발 DB에 migration 적용 / 운영 빌드를 개발 DB에 띄워 실제 호출: `/contents/1` 200, UUID·존재하지 않는 번호·`01` 404, API 번호 200·UUID 404.
+- 미실행: `npm run test:e2e` — 사용자가 3000번 포트에 개발 서버를 띄워 둔 상태에서는 e2e 서버가 시작되지 않는다(Next 한 폴더 하나의 dev 서버 제한). e2e 스펙은 번호(1)를 쓰도록 수정만 했고 개발 서버를 끈 뒤 실행해야 한다.
+- 주의: 이 저장소 설정에는 `NEXT_DIST_DIR` 분리가 없어(별도 정리됨) `npm run build`가 `.next`를 덮어쓴다. 같은 시각 실행 중이던 개발 서버는 재시작이 필요하다.
+

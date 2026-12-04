@@ -41,6 +41,8 @@
 | GET | /admin/reports | 운영자 검토 목록 |
 | POST | /admin/reports/:id/review | 검토 결정(감사 기록) |
 
+작품 단위 경로(`/contents/:contentId/...`)의 세그먼트에는 내부 UUID가 아니라 작품 공개 번호(`contents.content_no`, 양의 정수)를 사용한다. 서버가 번호를 내부 ID로 변환하며 UUID 형식은 받지 않는다. 댓글 등 다른 대상의 ID는 UUID를 유지한다.
+
 `POST /books`와 `GET /books/:bookId`는 도서 전용 메타데이터 API이며 bookId는 contents.id와 동일하다. 공통 진도/댓글 API는 contentId 기준이며 MVP에서는 BOOK 유형만 지원한다. 영상 등록/진도 API는 제공하지 않는다. 전자책만 존재하는 도서는 ISBN 및 전체 페이지 없이 등록 가능해야 한다(공급자 식별자 활용).
 
 책 등록 입력은 신뢰할 수 있는 catalog 식별자로 서버가 재조회하거나 검증한 메타데이터 사용.

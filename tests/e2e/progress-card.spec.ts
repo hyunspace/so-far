@@ -1,7 +1,9 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
-const WORK = "00000000-0000-4000-8000-0000000000c1";
+// The seed work is the first content, so its public number is 1 after the
+// setup truncates with restart identity.
+const WORK = 1;
 const PAPER = "00000000-0000-4000-8000-0000000000e1";
 const SHOTS = process.env.SCREENSHOT_DIR;
 

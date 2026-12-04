@@ -29,7 +29,7 @@ export interface SavedProgress {
 }
 
 interface Props {
-  contentId: string;
+  contentNo: number;
   editions: EditionOption[];
   saved: SavedProgress | null;
 }
@@ -42,7 +42,7 @@ const MAX_LEAVES_ON_SCREEN = 28;
 // Three values are kept apart on purpose: `draft` is what the person is editing,
 // `saved` is what the server holds (changed only by an explicit save), and the
 // thread's scroll position (a later feature) never touches either.
-export function ProgressCard({ contentId, editions, saved: initialSaved }: Props) {
+export function ProgressCard({ contentNo, editions, saved: initialSaved }: Props) {
   const t = useTranslations("Progress");
   const [saved, setSaved] = useState(initialSaved);
   const [editionId, setEditionId] = useState(initialSaved?.editionId ?? editions[0]!.id);
@@ -144,7 +144,7 @@ export function ProgressCard({ contentId, editions, saved: initialSaved }: Props
   async function send(body: Record<string, unknown>, after?: (progress: SavedProgress) => void) {
     setSaveState("saving");
     try {
-      const res = await fetch(`/api/v1/contents/${contentId}/progress`, {
+      const res = await fetch(`/api/v1/contents/${contentNo}/progress`, {
         method: "PUT",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ editionId, ...body }),

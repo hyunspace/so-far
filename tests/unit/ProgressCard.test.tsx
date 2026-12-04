@@ -29,7 +29,7 @@ function renderCard(props: { editions?: EditionOption[]; saved?: SavedProgress |
   const locale = props.locale ?? "ko";
   return render(
     <NextIntlClientProvider locale={locale} messages={locale === "ko" ? ko : en}>
-      <ProgressCard contentId="work-1" editions={props.editions ?? [paper]} saved={props.saved === undefined ? savedPaper : props.saved} />
+      <ProgressCard contentNo={1} editions={props.editions ?? [paper]} saved={props.saved === undefined ? savedPaper : props.saved} />
     </NextIntlClientProvider>,
   );
 }
@@ -166,7 +166,7 @@ describe("saving", () => {
     await waitFor(() => expect(screen.getByText("저장된 책갈피 · 200쪽 · 62%")).toBeTruthy());
     expect(fetchMock).toHaveBeenCalledTimes(1);
     const [url, init] = fetchMock.mock.calls[0]!;
-    expect(url).toBe("/api/v1/contents/work-1/progress");
+    expect(url).toBe("/api/v1/contents/1/progress");
     expect(init.method).toBe("PUT");
     expect(JSON.parse(init.body)).toEqual({ editionId: "paper", progressType: "PAGE", page: 200 });
     expect(screen.getByText("책갈피를 꽂았어요")).toBeTruthy();

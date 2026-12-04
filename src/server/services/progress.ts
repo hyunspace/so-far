@@ -30,6 +30,16 @@ export async function getProgress(db: Database, userId: string, contentId: strin
   return row ?? null;
 }
 
+// Resolves the public work number to the internal id. Unknown numbers and
+// non-book contents both yield null.
+export async function findContentIdByNo(db: Database, contentNo: number) {
+  const [row] = await db
+    .select({ id: contents.id })
+    .from(contents)
+    .where(and(eq(contents.contentNo, contentNo), eq(contents.contentType, "BOOK")));
+  return row?.id ?? null;
+}
+
 export async function contentExists(db: Database, contentId: string) {
   const [row] = await db
     .select({ id: contents.id })
@@ -128,6 +138,7 @@ export async function listReading(db: Database, userId: string) {
   const rows = await db
     .select({
       progress: userContents,
+      contentNo: contents.contentNo,
       titleKo: contents.titleKo,
       titleEn: contents.titleEn,
       originalTitle: contents.originalTitle,
@@ -149,6 +160,7 @@ export async function listReading(db: Database, userId: string) {
   return rows.map((r) => ({
     content: {
       id: r.progress.contentId,
+      contentNo: r.contentNo,
       title: { ko: r.titleKo, en: r.titleEn, original: r.originalTitle },
       author: r.author,
     },

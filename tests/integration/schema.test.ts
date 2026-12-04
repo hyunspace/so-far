@@ -33,6 +33,19 @@ describe("contents and books", () => {
     );
   });
 
+  it("assigns a unique, increasing public number and refuses a manual one", async () => {
+    const [a, b] = await Promise.all([createBook(), createBook()]);
+    const rows = await db
+      .select({ id: schema.contents.id, no: schema.contents.contentNo })
+      .from(schema.contents);
+    expect(new Set(rows.map((r) => r.no)).size).toBe(2);
+    expect(rows.map((r) => r.id).sort()).toEqual([a.contentId, b.contentId].sort());
+    // GENERATED ALWAYS: the application can never pick or reuse a number.
+    await expect(
+      db.execute(sql`insert into contents (content_type, title_ko, content_no) values ('BOOK', 'x', 1)`),
+    ).rejects.toThrow();
+  });
+
   it("does not require titles to be unique", async () => {
     await createBook();
     await db

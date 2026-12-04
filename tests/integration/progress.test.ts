@@ -8,7 +8,7 @@ import {
   handleSaveProgress,
 } from "@/server/progress/handlers";
 import { createRateLimiter } from "@/server/rate-limit";
-import { createBook, createComment, db, pool, resetData, setupDatabase } from "./helpers";
+import { createBook, createComment, db, noOf, pool, resetData, setupDatabase } from "./helpers";
 
 beforeAll(setupDatabase);
 beforeEach(() => {
@@ -49,9 +49,9 @@ type Progress = {
   editionChanged?: boolean;
 };
 const save = async (contentId: string, body: unknown, cookie: string) =>
-  handleSaveProgress(put(body, cookie), db, contentId);
+  handleSaveProgress(put(body, cookie), db, await noOf(contentId));
 const read = async (contentId: string, cookie: string) =>
-  (await (await handleGetProgress(get(cookie), db, contentId)).json()) as Progress;
+  (await (await handleGetProgress(get(cookie), db, await noOf(contentId))).json()) as Progress;
 const code = async (res: Response) => ((await res.json()) as { error: { code: string } }).error.code;
 
 async function paperBook() {
@@ -69,15 +69,15 @@ describe("GET /contents/:id/progress", () => {
   it("requires login and a real work", async () => {
     const { contentId } = await paperBook();
     const { cookie } = await login();
-    expect((await handleGetProgress(get(), db, contentId)).status).toBe(401);
-    expect((await handleGetProgress(get(cookie), db, "00000000-0000-4000-8000-00000000dead")).status).toBe(404);
-    expect((await handleGetProgress(get(cookie), db, "not-a-uuid")).status).toBe(404);
+    expect((await handleGetProgress(get(), db, await noOf(contentId))).status).toBe(401);
+    expect((await handleGetProgress(get(cookie), db, "999999")).status).toBe(404);
+    expect((await handleGetProgress(get(cookie), db, "not-a-number")).status).toBe(404);
   });
 
   it("returns null before anything is saved and the saved value after", async () => {
     const { contentId, editionId } = await paperBook();
     const { cookie } = await login();
-    const res = await handleGetProgress(get(cookie), db, contentId);
+    const res = await handleGetProgress(get(cookie), db, await noOf(contentId));
     expect(res.headers.get("cache-control")).toBe("private, no-store");
     expect(((await res.json()) as Progress).progress).toBeNull();
 
@@ -230,7 +230,9 @@ describe("PUT /contents/:id/progress", () => {
     expect(await code(foreign)).toBe("EDITION_NOT_FOUND");
     const ghost = "00000000-0000-4000-8000-00000000dead";
     expect(await code(await save(a.contentId, { editionId: ghost, progressType: "PERCENT", percent: 1 }, cookie))).toBe("EDITION_NOT_FOUND");
-    expect((await save(ghost, { editionId: a.editionId, progressType: "PERCENT", percent: 1 }, cookie)).status).toBe(404);
+    expect(
+      (await handleSaveProgress(put({ editionId: a.editionId, progressType: "PERCENT", percent: 1 }, cookie), db, "999999")).status,
+    ).toBe(404);
     expect(await db.select().from(schema.userContents)).toHaveLength(0);
   });
 
@@ -273,8 +275,8 @@ describe("PUT /contents/:id/progress", () => {
     const { cookie } = await login();
     const limiter = createRateLimiter({ limit: 1, windowMs: 60_000 });
     const body = { editionId, progressType: "PERCENT", percent: 1 };
-    expect((await handleSaveProgress(put(body, cookie), db, contentId, limiter)).status).toBe(200);
-    expect((await handleSaveProgress(put(body, cookie), db, contentId, limiter)).status).toBe(429);
+    expect((await handleSaveProgress(put(body, cookie), db, await noOf(contentId), limiter)).status).toBe(200);
+    expect((await handleSaveProgress(put(body, cookie), db, await noOf(contentId), limiter)).status).toBe(429);
   });
 });
 

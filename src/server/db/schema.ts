@@ -72,6 +72,9 @@ export const contents = pgTable(
   "contents",
   {
     id: id(),
+    // Human-facing number for URLs and support. The UUID stays the internal
+    // key; the number is assigned by the database when the row is created.
+    contentNo: integer("content_no").generatedAlwaysAsIdentity().notNull(),
     contentType: varchar("content_type", { length: 16 }).notNull(),
     titleKo: text("title_ko"),
     titleEn: text("title_en"),
@@ -82,6 +85,7 @@ export const contents = pgTable(
     updatedAt: updatedAt(),
   },
   (t) => [
+    unique("contents_content_no_uq").on(t.contentNo),
     check("contents_type_check", sql`${t.contentType} = 'BOOK'`),
     check(
       "contents_title_check",

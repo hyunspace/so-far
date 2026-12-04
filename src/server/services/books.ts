@@ -136,6 +136,7 @@ export async function getBook(db: Database, contentId: string) {
   const [work] = await db
     .select({
       id: contents.id,
+      contentNo: contents.contentNo,
       titleKo: contents.titleKo,
       titleEn: contents.titleEn,
       originalTitle: contents.originalTitle,
@@ -162,6 +163,7 @@ export async function getBook(db: Database, contentId: string) {
 
   return {
     id: work.id,
+    contentNo: work.contentNo,
     title: { ko: work.titleKo, en: work.titleEn, original: work.originalTitle },
     author: work.author,
     editions,

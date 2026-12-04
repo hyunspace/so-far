@@ -1,4 +1,4 @@
-import { sql } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { migrate } from "drizzle-orm/node-postgres/migrator";
 import { expect } from "vitest";
 import { createDb } from "@/server/db/client";
@@ -77,6 +77,15 @@ export async function createBook(
     })
     .returning();
   return { contentId: content!.id, editionId: created!.id };
+}
+
+// Public work number of a content, as the URL segment the handlers expect.
+export async function noOf(contentId: string) {
+  const [row] = await db
+    .select({ no: schema.contents.contentNo })
+    .from(schema.contents)
+    .where(eq(schema.contents.id, contentId));
+  return String(row!.no);
 }
 
 export async function createComment(
