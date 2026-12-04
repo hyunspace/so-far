@@ -83,3 +83,22 @@ export const saveProgressSchema = z.union([
 ]);
 
 export const contentIdSchema = z.uuid();
+
+export const listCommentsQuerySchema = z
+  .object({
+    cursor: z.string().min(1).max(512).optional(),
+    fromPercent: z.coerce.number().int().min(0).max(100).optional(),
+    limit: z.coerce.number().int().min(1).max(50).default(20),
+  })
+  .strict()
+  .refine((q) => q.cursor === undefined || q.fromPercent === undefined, {
+    message: "cursor and fromPercent cannot be combined",
+    path: ["cursor"],
+  });
+
+export const listRepliesQuerySchema = z
+  .object({
+    cursor: z.string().min(1).max(512).optional(),
+    limit: z.coerce.number().int().min(1).max(50).default(20),
+  })
+  .strict();

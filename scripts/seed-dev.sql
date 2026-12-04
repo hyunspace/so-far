@@ -91,6 +91,27 @@ insert into comments
    'Same here — I just reached that part too.', 'en')
 on conflict do nothing;
 
+-- Moderation samples: an operator-hidden root with a normal reply, and a
+-- deleted root. They exercise the "hidden by operators" card and the
+-- parent-hidden reply path.
+insert into comments
+  (id, content_id, edition_id, user_id, page, percent, content, language, moderation_status, deleted_at) values
+  ('00000000-0000-4000-8000-00000000010b', '00000000-0000-4000-8000-0000000000c1',
+   '00000000-0000-4000-8000-0000000000e1', '00000000-0000-4000-8000-0000000000a3', 96, 30,
+   '운영자가 숨긴 댓글의 개발용 본문이에요.', 'ko', 'HIDDEN', null),
+  ('00000000-0000-4000-8000-00000000010c', '00000000-0000-4000-8000-0000000000c1',
+   '00000000-0000-4000-8000-0000000000e1', '00000000-0000-4000-8000-0000000000a3', 64, 20,
+   '삭제된 댓글의 개발용 본문이에요.', 'ko', 'NORMAL', now())
+on conflict do nothing;
+
+insert into comments
+  (id, content_id, edition_id, parent_id, user_id, page, percent, content, language) values
+  ('00000000-0000-4000-8000-000000000202', '00000000-0000-4000-8000-0000000000c1',
+   '00000000-0000-4000-8000-0000000000e1', '00000000-0000-4000-8000-00000000010b',
+   '00000000-0000-4000-8000-0000000000a1', 100, 31,
+   '숨겨진 댓글에 달린 답글이에요.', 'ko')
+on conflict do nothing;
+
 insert into comment_likes (comment_id, user_id) values
   ('00000000-0000-4000-8000-000000000105', '00000000-0000-4000-8000-0000000000a1'),
   ('00000000-0000-4000-8000-000000000105', '00000000-0000-4000-8000-0000000000a2')
