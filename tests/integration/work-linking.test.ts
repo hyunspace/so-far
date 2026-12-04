@@ -5,7 +5,7 @@ import { handleSearchWorks } from "@/server/books/handlers";
 import * as schema from "@/server/db/schema";
 import { fixtureCatalog } from "@/server/integrations/catalog/fixture";
 import { createRateLimiter } from "@/server/rate-limit";
-import { createBook, db, pool, resetData, setupDatabase } from "./helpers";
+import { createBook, db, noOf, pool, resetData, setupDatabase } from "./helpers";
 
 beforeAll(setupDatabase);
 beforeEach(() => {
@@ -19,7 +19,7 @@ const deps = (): CatalogDeps => ({
   getProvider: () => fixtureCatalog,
   limiter: createRateLimiter({ limit: 1000, windowMs: 60_000 }),
 });
-type Work = { id: string; title: { ko: string | null; en: string | null }; author: string; editions: { language: string; format: string }[] };
+type Work = { id: string; contentNo: number; title: { ko: string | null; en: string | null }; author: string; editions: { language: string; format: string }[] };
 type SearchBody = { items: { providerItemId: string; registration: { status: string }; candidates: Work[] }[] };
 
 async function registerWork(titleKo: string | null, titleEn: string | null, author: string, edition: Parameters<typeof createBook>[0] = {}) {
@@ -46,6 +46,7 @@ describe("same-work candidates in catalog search", () => {
     const revised = body.items.find((i) => i.providerItemId === "demian-paper-2")!;
     expect(revised.registration.status).toBe("NEW");
     expect(revised.candidates.map((c) => c.id)).toEqual([contentId]);
+    expect(revised.candidates[0]!.contentNo).toBe(Number(await noOf(contentId)));
     expect(revised.candidates[0]).toMatchObject({ author: "Hesse, Hermann", editions: [{ language: "ko", format: "PAPER" }] });
   });
 

@@ -56,4 +56,5 @@
 - [ ] React Native + Expo 앱(공통 API 재사용), 앱 스토어 정책/Apple 로그인 검토.
 - [ ] 트래픽에 따른 AWS 확장 및 Terraform 도입 여부 판단.
 - [ ] 언어가 다른 저자명·제목의 같은 작품 후보 개선, 작품 병합(운영). 상세는 [docs/backlog.md](docs/backlog.md).
+- [ ] 홈·검색 화면 서버 작업(최근 열린 스레드 API, 저장함, 한 줄 추천, 홈 피드·인기 집계). 상세는 [docs/backlog.md](docs/backlog.md).
 - 그 밖의 후속 아이디어(판본별 댓글 필터, 인물 위키/관계도 등)는 [docs/backlog.md](docs/backlog.md).

@@ -6,7 +6,7 @@ import * as schema from "@/server/db/schema";
 import { fixtureCatalog } from "@/server/integrations/catalog/fixture";
 import type { CatalogItem, CatalogProvider } from "@/server/integrations/catalog/types";
 import { createRateLimiter } from "@/server/rate-limit";
-import { db, pool, resetData, setupDatabase } from "./helpers";
+import { db, noOf, pool, resetData, setupDatabase } from "./helpers";
 
 beforeAll(setupDatabase);
 beforeEach(() => {
@@ -44,7 +44,7 @@ const post = (body: unknown, cookie?: string, headers: Record<string, string> = 
   });
 const newWork = (providerItemId: string) => ({ providerItemId, target: { type: "NEW_WORK" } });
 
-type Registration = { registration: { contentId: string; editionId: string; created: boolean } };
+type Registration = { registration: { contentId: string; contentNo: number; editionId: string; created: boolean } };
 const count = async (table: typeof schema.contents | typeof schema.bookEditions | typeof schema.books) =>
   (await db.select().from(table)).length;
 
@@ -79,6 +79,7 @@ describe("POST /books", () => {
     expect(res.status).toBe(201);
     const { registration } = (await res.json()) as Registration;
     expect(registration.created).toBe(true);
+    expect(registration.contentNo).toBe(Number(await noOf(registration.contentId)));
 
     const [content] = await db.select().from(schema.contents).where(eq(schema.contents.id, registration.contentId));
     expect(content).toMatchObject({ contentType: "BOOK", titleEn: "Demian", titleKo: null, createdBy: userId, coverImageUrl: null });
