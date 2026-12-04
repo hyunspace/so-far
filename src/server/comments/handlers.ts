@@ -1,10 +1,12 @@
 import type { z } from "zod";
 import { contentIdSchema, contentNoSchema, listCommentsQuerySchema, listRepliesQuerySchema } from "@/lib/schemas";
+import { isSameOrigin } from "../auth/csrf";
 import { getCurrentUser } from "../auth/sessions";
 import type { Database } from "../db/client";
 import { errorResponse, jsonResponse } from "../http";
+import { createRateLimiter, type RateLimiter } from "../rate-limit";
 import { findContentIdByNo } from "../services/progress";
-import { listReplies, listRootComments, type ListResult } from "../services/comments";
+import { listReplies, listRootComments, revealComment, type ListResult } from "../services/comments";
 
 function toResponse(result: ListResult) {
   if (!result.ok) {
@@ -48,4 +50,36 @@ export async function handleListReplies(request: Request, db: Database, commentI
   const query = parseQuery(request, listRepliesQuerySchema);
   if ("error" in query) return query.error;
   return toResponse(await listReplies(db, user.id, id.data, query.data));
+}
+
+const revealLimiter = createRateLimiter({ limit: 120, windowMs: 60_000 });
+
+export async function handleRevealComment(
+  request: Request,
+  db: Database,
+  commentId: string,
+  limiter: RateLimiter = revealLimiter,
+) {
+  if (!isSameOrigin(request)) return errorResponse(403, "AUTH_CSRF_REJECTED");
+  const user = await getCurrentUser(db, request);
+  if (!user) return errorResponse(401, "AUTH_REQUIRED");
+
+  const limit = limiter.consume(`user:${user.id}`);
+  if (!limit.allowed) {
+    return errorResponse(429, "RATE_LIMITED", undefined, {
+      "Retry-After": String(limit.retryAfterSeconds),
+    });
+  }
+
+  const id = contentIdSchema.safeParse(commentId);
+  if (!id.success) return errorResponse(404, "NOT_FOUND");
+  const result = await revealComment(db, user.id, id.data);
+  if (!result.ok) {
+    return result.code === "NOT_FOUND"
+      ? errorResponse(404, "NOT_FOUND")
+      : errorResponse(403, "PROGRESS_REQUIRED");
+  }
+  return result.status === "MODERATED"
+    ? jsonResponse({ status: "MODERATED", id: result.id })
+    : jsonResponse({ status: "REVEALED", comment: result.comment });
 }

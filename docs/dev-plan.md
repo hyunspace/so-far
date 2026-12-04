@@ -424,3 +424,11 @@ M0-9는 M1-3에서 인증 설계와 함께 구현한다(위 결정).
 - 점검: 홈·검색·저장함·마이페이지 디자인 문서(PR #8)는 앱 코드를 바꾸지 않아 M2-6(스포일러 보기 API)에 직접 영향이 없다. 한 줄 추천(FR-12)은 가시성 검사를 생략할 수 없다는 조건만 M2-7 전에 확인한다(추천 글 저장 방식은 `comments.percent` 필수 제약과 함께 결정).
 - 변경: 도서 검색 응답의 `registration`, 같은 작품 후보(`WorkSummary`), 책 등록 응답에 `contentNo`를 추가해 `/contents/:no` 링크를 만들 수 있게 했다(`src/server/services/{books,catalog}.ts`, `src/server/books/handlers.ts`, 통합 테스트 3종). `docs/api-security.md`의 reveal 항목을 확정된 방식(서버 저장 없음, DELETE API 없음, 관리 숨김은 상태만 반환)으로 정리하고 dev-plan의 M2-6 행과 D-08을 갱신했다. 최근 열린 스레드 API, 저장함, 한 줄 추천, 홈 피드·인기 집계, 하단 탭과 스레드 화면 관계는 `docs/backlog.md`와 TASKS(M5)에 후속 작업으로 기록했다.
 - 검증(실행·성공): `npm test` 108건 / `npm run test:integration` 132건 / `npm run lint`, `typecheck`. `npm run build`·e2e는 UI 변경이 없어 미실행.
+
+### 2026-12-05 — M2-6 스포일러 보기 API
+
+- 상태: DONE(API). 브랜치 `feat/comment-feed`, 커밋 전. 보기/가리기 토글 UI는 피드 화면(M2-5)과 함께 구현한다.
+- 변경 파일: `src/server/services/comments.ts`(`revealComment`), `src/server/comments/handlers.ts`(`handleRevealComment`), `src/app/api/v1/comments/[commentId]/reveal/route.ts`, `src/server/http.ts`(`PROGRESS_REQUIRED`), `tests/integration/reveal.test.ts`.
+- 구현: `POST /api/v1/comments/:id/reveal` — Origin 검사, 로그인, 사용자별 rate limit(분당 120). 서버는 열람 기록을 저장하지 않고 요청마다 상태를 재검증한다. 응답은 `{status:"REVEALED", comment}`(본문·언어·판본 객체 포함)이거나 `{status:"MODERATED", id}`(관리 숨김: 상태만, 본문·이미지·번역 없음). 삭제·존재하지 않는 댓글과 UUID가 아닌 값은 404, 저장 진도가 없으면 403 `PROGRESS_REQUIRED`. 대댓글은 부모 상태와 무관하게 자기 자신만 검사한다. 응답은 `private, no-store`.
+- 검증(실행·성공): `npm run test:integration` 142건(신규 10: CSRF·비로그인 거절, 진도 앞선 댓글 열기와 판본 포함, 아무것도 저장하지 않아 목록은 계속 숨김·반복 요청 동일, 진도 없음 403, `UNDER_REVIEW`/`HIDDEN`은 완독자도 상태만·`FLAGGED`는 열림, 진도 없는 사용자도 관리 숨김은 상태만, 운영 상태 변경이 다음 요청에 즉시 반영, 삭제·잘못된 ID 404, 관리 숨김/진도 숨김 부모 아래 대댓글 개별 열기, rate limit) / `npm run lint`, `typecheck` 통과. `npm test` 108건 통과. build와 실제 서버 호출은 미실행(서비스·라우트 추가만, UI 없음).
+- 남은 이슈: 가리기는 서버 API가 없고 클라이언트 구현(M2-5). 번역·이미지 경로의 숨김 테스트는 해당 기능(M3)과 M2-8에서. 완독 이후 진도 게이트만 풀리는 규칙은 목록(M2-4) 기준이며 reveal은 진도 게이트를 사용자가 직접 넘는 동작이다.
