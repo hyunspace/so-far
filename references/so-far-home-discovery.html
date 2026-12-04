@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>So Far · 홈과 마이페이지 시안</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:var(--background,#fff);color:var(--foreground,#232a25);font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo",sans-serif}
+.board{max-width:960px;margin:auto;padding:28px 36px 20px;background:#e9ece4;color:#293a30}
+.board-top{display:flex;align-items:end;justify-content:space-between;gap:12px;padding-bottom:18px;border-bottom:1px solid #cdd4c8}
+.board-top h1{margin:0;font-size:27px;letter-spacing:-.06em}.board-top p{margin:0;color:#515f51;font-size:12px}
+.screens{display:grid;grid-template-columns:repeat(2,minmax(0,390px));justify-content:center;gap:28px;margin-top:18px}
+.screen-label{margin:0 0 7px;font-size:13px;font-weight:650}
+.phone{container-type:inline-size;background:#f7f6f2;color:#273b31;border:1px solid #cbd2c6;border-radius:20px;overflow:hidden;box-shadow:0 8px 24px #324a3221}
+header{display:flex;align-items:center;justify-content:space-between;height:58px;padding:0 19px;border-bottom:1px solid #e5e7df}
+.brand{font:bold 29px/.9 Georgia,serif;letter-spacing:-2px}.brand em{color:#72866c;font-style:normal}
+.avatar{display:grid;place-items:center;width:33px;height:33px;border-radius:50%;background:#e6ebdf;color:#3d5747;font:italic 17px Georgia,serif}
+.home,.library{padding:16px 18px 17px}
+h2,h3,p{margin:0}.section-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:0 0 10px}
+h2{font-size:18px;letter-spacing:-.055em}.link,.arrow{color:#4a654e;font-size:12px;font-weight:650}.arrow{font-size:20px}
+.search{display:flex;align-items:center;gap:10px;min-height:42px;background:#fffefa;border:1px solid #d9dfd4;border-radius:10px;padding:0 12px;margin-bottom:23px;color:#565f54;font-size:13px}
+.glass{width:13px;height:13px;border:1.6px solid #54634f;border-radius:100%;display:inline-block;position:relative;margin-right:3px}.glass::after{content:"";position:absolute;width:5px;height:1.6px;background:#54634f;transform:rotate(47deg);right:-4px;bottom:-2px}
+.resume{display:grid;grid-template-columns:82px minmax(0,1fr);gap:15px;align-items:center;padding:14px;background:#edf0e7;border:1px solid #dee5d7;border-radius:13px}
+.cover{isolation:isolate;position:relative;overflow:hidden;border-left:3px solid #0003;border-radius:2px 5px 5px 2px;aspect-ratio:0.69;display:flex;flex-direction:column;justify-content:space-between;padding:10px 8px;color:#fff6dc;font:700 11px/1.1 Georgia,serif;letter-spacing:.03em;box-shadow:2px 4px 6px #31352929}
+.cover::before,.cover::after{content:"";position:absolute;z-index:-1;pointer-events:none}.cover::before{inset:0;background:repeating-linear-gradient(105deg,transparent 0 3px,#ffffff13 4px 5px);opacity:.42}
+.cover small{font:600 5.5px/1.2 Georgia,serif;letter-spacing:.1em}.cover em{font-size:.65em;font-style:normal}
+.demain{background:#314d41}.demain::after{width:82%;aspect-ratio:1;border:1px solid #ebd7936e;border-radius:50%;top:27%;left:9%;box-shadow:0 0 0 5px #dbce8430,0 0 0 12px #bfc6862c}
+.duck{background:#ded4aa;color:#3b492f}.duck::after{width:72%;height:45%;border:1px solid #5f7259;transform:rotate(-27deg);border-radius:65% 40%;top:32%;left:10%;box-shadow:9px 11px 0 #8d956145}
+.night{background:#465e6c}.night::after{width:64%;aspect-ratio:1;left:17%;top:33%;border-radius:50%;background:#dbce9b;box-shadow:0 0 0 5px #f4eac73d}
+.earth{background:#854e3c}.earth::after{height:54%;width:80%;left:10%;bottom:11%;border-radius:50%;background:repeating-radial-gradient(ellipse at center,#dcc28d 0 1px,transparent 2px 7px);opacity:.65}
+.resume h3{font-size:19px;letter-spacing:-.055em}.by{color:#576356;font-size:12px;margin-top:3px}.reading{display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:11px;color:#425b46;margin-top:12px}
+.track{margin-top:6px;height:4px;background:#d4ddd0;border-radius:5px;overflow:hidden}.track i{display:block;height:100%;width:var(--progress);background:#648066;border-radius:5px}
+.cta{display:flex;justify-content:space-between;align-items:center;margin-top:10px;padding:7px 10px;border-radius:6px;background:#526c53;color:#fffefa;font-size:11px;font-weight:650}
+.discover{margin-top:23px}.books{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:11px}
+.book .cover{width:100%;aspect-ratio:.76;font-size:13px}.book strong{display:block;font-size:12px;margin-top:7px;word-break:keep-all}.book p{font-size:10px;color:#565f54;margin-top:3px}
+.profile{display:flex;align-items:center;gap:12px;padding:2px 0 15px}.profile .avatar{width:46px;height:46px;font-size:24px}.profile h2{font-size:22px}
+.shelf{border:1px solid #e0e5db;border-radius:12px;background:#fffefa;overflow:hidden;padding:0 12px}.row{display:grid;grid-template-columns:36px minmax(0,1fr) auto;align-items:center;gap:10px;padding:8px 0}.row+.row{border-top:1px solid #e8ebe3}.row .cover{padding:4px 3px;font-size:5px}.row .cover small{font-size:3px}.row h3{font-size:13px}.row p{font-size:10px;color:#576356;margin-top:3px}.row .reading{display:block;text-align:right;margin:0}.library section+section{margin-top:14px}
+.settings{margin-top:13px;padding:9px 1px 0;border-top:1px solid #dfe4da;display:flex;justify-content:space-between;color:#4a654e;font-size:11px}
+.nav{display:flex;justify-content:space-evenly;gap:6px;border-top:1px solid #dfe4da;background:#f2f3ed;padding:10px 12px;font-size:11px;color:#526052;text-align:center}.nav strong{color:#345640}.nav i{display:block;font:normal 17px/1 Georgia,serif;margin-bottom:4px}
+.caption{font-size:11px;color:#4d5e50;margin-top:14px;text-align:center}
+@media(max-width:620px){.board{padding:18px 14px}.board-top h1{font-size:21px}.screens{gap:14px}}
+@media(max-width:550px){.screens{grid-template-columns:minmax(0,390px)}.board-top{align-items:start}}
+@container (max-width:345px){.resume{grid-template-columns:66px 1fr;gap:10px}.home,.library{padding-inline:13px}.book .cover{font-size:10px}}
+
+.board{max-width:1320px;padding:26px 32px 18px}
+.screens{grid-template-columns:repeat(3,minmax(0,390px));gap:23px}
+.screens>section{display:flex;flex-direction:column}
+.phone{display:flex;flex-direction:column;flex:1}
+.nav{margin-top:auto;padding:9px 10px;display:grid;grid-template-columns:repeat(3,1fr)}
+.nav .glass{display:block;width:12px;height:12px;margin:3px auto 6px}
+.nav .active{color:#354e38;font-weight:750}
+.primary-title{font-size:22px;letter-spacing:-.065em}
+.home,.library{padding-top:15px}
+.resume{grid-template-columns:64px minmax(0,1fr);padding:11px;gap:12px}
+.resume .cover{font-size:9px}.resume h3{font-size:17px}
+.resume .reading{margin-top:8px}
+.resume .cta{margin-top:7px}
+.feed-title{margin-top:20px}
+.feed{background:#fffefa;border:1px solid #dfe5d9;border-radius:12px;padding:0 11px}
+.post{padding:11px 0}.post+.post{border-top:1px solid #e5e9df}
+.post-meta{display:flex;align-items:center;gap:6px;color:#5b695c;font-size:10px}
+.post-meta .avatar{width:20px;height:20px;font-size:10px}.post-meta b{color:#3e5042}.post-meta time{margin-left:auto}
+.quote{margin:8px 0;color:#334438;font-size:12px;line-height:1.6;word-break:keep-all}
+.work{display:grid;grid-template-columns:25px 1fr auto;gap:7px;align-items:center;background:#f2f4ed;padding:5px 8px;border-radius:7px}
+.work .cover,.rank .cover{font-size:5px;padding:4px 3px}.work .cover small,.rank .cover small{font-size:3px}
+.work b,.rank b{font-size:12px;letter-spacing:-.035em}.work small,.rank small{display:block;font-size:10px;color:#586a59;margin-top:2px}
+.work .arrow{font-size:15px}
+.search{margin:12px 0 17px}
+.rank-list{padding:0 10px;background:#fffefa;border:1px solid #dfe5da;border-radius:11px}
+.rank{display:grid;grid-template-columns:15px 29px minmax(0,1fr) auto;align-items:center;gap:7px;padding:7px 0}
+.rank+.rank{border-top:1px solid #e6eae1}.rank>strong{color:#577159;font:700 15px Georgia,serif}
+.rank .count{color:#4d6753;font-size:10px}.recent{margin-top:18px}.recent .books{gap:8px}
+.recent .book .cover{font-size:10px;aspect-ratio:.9}.recent .book strong{font-size:11px}
+.profile{padding-bottom:18px}.library .row{padding:10px 0}.settings{justify-content:space-between;align-items:center;font-size:12px;color:#354f3c;padding:11px 2px 0}
+.settings .link{font-size:10px}
+@media(max-width:900px){.board{padding:18px 14px}.screens{gap:10px}}
+@media(max-width:680px){.screens{grid-template-columns:minmax(0,390px);gap:18px}.board-top{align-items:start}}
+
+.board{max-width:1640px}
+.screens{grid-template-columns:repeat(4,minmax(0,390px));gap:20px}
+.nav{grid-template-columns:repeat(4,1fr)}
+.nav .bookmark{display:block;position:relative;width:10px;height:13px;background:#526052;margin:1px auto 7px;clip-path:polygon(0 0,100% 0,100% 100%,50% 72%,0 100%)}
+.nav .bookmark::after{content:"";position:absolute;inset:1px 1px 2px;background:#f2f3ed;clip-path:polygon(0 0,100% 0,100% 100%,50% 70%,0 100%)}
+.nav .active .bookmark{background:#345640}
+.nav .active .bookmark::after{display:none}
+.saved-home{padding:15px 18px}
+.saved-home section+section{margin-top:19px}
+.saved-work{display:grid;grid-template-columns:33px minmax(0,1fr) auto;gap:9px;align-items:center;padding:8px 0}
+.saved-work+.saved-work{border-top:1px solid #e6eae1}
+.saved-work .cover{font-size:6px;padding:4px 3px}.saved-work .cover small{font-size:3px}
+.saved-work h3{font-size:13px}.saved-work p{font-size:10px;color:#576356;margin-top:3px}
+.saved-mark{display:block;width:8px;height:11px;background:#4b6b4f;clip-path:polygon(0 0,100% 0,100% 100%,50% 70%,0 100%)}
+.saved-home .post-meta .saved-mark{margin-left:auto}.saved-home .work{margin-top:7px}
+@media(max-width:1120px){.screens{grid-template-columns:repeat(2,minmax(0,390px))}}
+@media(max-width:600px){.screens{grid-template-columns:minmax(0,390px)}}
+</style></head><body><main class="board"><div class="board-top"><h1>So Far · 모바일 화면 시안</h1><p>독서 진도·추천 글·독자 수는 예시입니다.</p></div><div class="screens"><section><p class="screen-label">홈</p><div class="phone"><header><span class="brand">so far<em>.</em></span><span class="avatar" aria-label="마이페이지">서</span></header>
+<div class="home"><section><div class="section-head"><h2>이어서 보기</h2><span class="link">내 콘텐츠 모두 보기 ›</span></div>
+<div class="resume"><div class="cover demain" aria-hidden="true"><small>H. HESSE</small>DEMIAN<small>1919</small></div><div><h3>데미안</h3><p class="by">헤르만 헤세</p><div class="reading"><span>책갈피 · 128 / 320쪽</span><strong>40%</strong></div><div class="track" style="--progress:40%"><i></i></div><span class="cta">스레드로 돌아가기 <span>→</span></span></div></div></section>
+<section><div class="section-head feed-title"><h2>한 줄 추천</h2><span class="link">스포일러 없이</span></div><div class="feed">
+<article class="post"><div class="post-meta"><span class="avatar">모</span><b>모과</b><time>2시간 전</time></div><p class="quote">사람을 오래 미워하는 마음까지 이해해 주는 소설. 관계에 지친 날 읽기 좋았어요.</p><div class="work"><div class="cover night" aria-hidden="true"><small>K. KIM</small>KYUNGAE<small>2018</small></div><div><b>경애의 마음</b><small>김금희 · 도서</small></div><span class="arrow" aria-label="스레드 열기">›</span></div></article>
+<article class="post"><div class="post-meta"><span class="avatar">지</span><b>지우</b><time>어제</time></div><p class="quote">SF가 낯설다면 이 책부터. 과학보다 먼저 사람을 좋아하게 되는 이야기예요.</p><div class="work"><div class="cover earth" aria-hidden="true"><small>C. KIM</small>SPEED OF LIGHT<small>2019</small></div><div><b>우리가 빛의 속도로 갈 수 없다면</b><small>김초엽 · 도서</small></div><span class="arrow" aria-label="스레드 열기">›</span></div></article>
+</div></section></div><div class="nav"><span class="active"><i aria-hidden="true">⌂</i>홈</span><span class=""><i class="glass" aria-hidden="true"></i>검색</span><span class=""><i class="bookmark" aria-hidden="true"></i>저장함</span><span class=""><i aria-hidden="true">◎</i>마이페이지</span></div></div></section><section><p class="screen-label">검색</p><div class="phone"><header><h2 class="primary-title">검색</h2></header>
+<div class="home"><div class="search"><i class="glass" aria-hidden="true"></i>제목, 저자, ISBN으로 찾기</div>
+<section><div class="section-head"><h2>지금 많이 보는 콘텐츠</h2></div><div class="rank-list"><div class="rank"><strong>1</strong><div class="cover demain" aria-hidden="true"><small>H. HESSE</small>DEMIAN<small>1919</small></div><div><b>데미안</b></div><span class="count">128명 읽는 중</span></div><div class="rank"><strong>2</strong><div class="cover night" aria-hidden="true"><small>K. KIM</small>KYUNGAE<small>2018</small></div><div><b>경애의 마음</b></div><span class="count">87명 읽는 중</span></div><div class="rank"><strong>3</strong><div class="cover earth" aria-hidden="true"><small>C. KIM</small>SPEED OF LIGHT<small>2019</small></div><div><b>우리가 빛의 속도로 갈 수 없다면</b></div><span class="count">61명 읽는 중</span></div></div></section>
+<section class="recent"><div class="section-head"><h2>최근 열린 스레드</h2></div><div class="books"><div class="book"><div class="cover duck" aria-hidden="true"><small>S. HWANG</small>THE HEN<small>2000</small></div><strong>마당을 나온 암탉</strong><p>황선미</p></div><div class="book"><div class="cover night" aria-hidden="true"><small>K. KIM</small>KYUNGAE<small>2018</small></div><strong>경애의 마음</strong><p>김금희</p></div><div class="book"><div class="cover earth" aria-hidden="true"><small>C. KIM</small>SPEED OF LIGHT<small>2019</small></div><strong>우리가 빛의 속도로 갈 수 없다면</strong><p>김초엽</p></div></div></section></div><div class="nav"><span class=""><i aria-hidden="true">⌂</i>홈</span><span class="active"><i class="glass" aria-hidden="true"></i>검색</span><span class=""><i class="bookmark" aria-hidden="true"></i>저장함</span><span class=""><i aria-hidden="true">◎</i>마이페이지</span></div></div></section><section><p class="screen-label">저장함</p><div class="phone"><header><h2 class="primary-title">저장함</h2></header>
+<div class="saved-home"><section><div class="section-head"><h2>저장한 작품 <span class="link">2</span></h2></div><div class="rank-list">
+<div class="saved-work"><div class="cover earth" aria-hidden="true"><small>C. KIM</small>SPEED OF LIGHT<small>2019</small></div><div><h3>우리가 빛의 속도로 갈 수 없다면</h3><p>김초엽 · 도서</p></div><span class="saved-mark" aria-label="저장됨"></span></div><div class="saved-work"><div class="cover duck" aria-hidden="true"><small>S. HWANG</small>THE HEN<small>2000</small></div><div><h3>마당을 나온 암탉</h3><p>황선미 · 도서</p></div><span class="saved-mark" aria-label="저장됨"></span></div>
+</div></section>
+<section><div class="section-head"><h2>저장한 추천 글 <span class="link">1</span></h2></div><div class="feed"><article class="post"><div class="post-meta"><span class="avatar">지</span><b>지우</b><span class="saved-mark" aria-label="저장됨"></span></div><p class="quote">SF가 낯설다면 이 책부터. 과학보다 먼저 사람을 좋아하게 되는 이야기예요.</p><div class="work"><div class="cover earth" aria-hidden="true"><small>C. KIM</small>SPEED OF LIGHT<small>2019</small></div><div><b>우리가 빛의 속도로 갈 수 없다면</b><small>김초엽 · 도서</small></div><span class="arrow" aria-label="스레드 열기">›</span></div></article></div></section></div><div class="nav"><span class=""><i aria-hidden="true">⌂</i>홈</span><span class=""><i class="glass" aria-hidden="true"></i>검색</span><span class="active"><i class="bookmark" aria-hidden="true"></i>저장함</span><span class=""><i aria-hidden="true">◎</i>마이페이지</span></div></div></section><section><p class="screen-label">마이페이지</p><div class="phone"><header><h2 class="primary-title">마이페이지</h2><span class="link">설정 ›</span></header><div class="library">
+<div class="profile"><span class="avatar" aria-hidden="true">서</span><h2>서윤의 콘텐츠</h2></div>
+<section><div class="section-head"><h2>읽는 중 <span class="link">2</span></h2></div><div class="shelf"><div class="row"><div class="cover demain" aria-hidden="true"><small>H. HESSE</small>DEMIAN<small>1919</small></div><div><h3>데미안</h3><p>128 / 320쪽</p><div class="track" style="--progress:40%"><i></i></div></div><strong class="reading">40%</strong></div><div class="row"><div class="cover night" aria-hidden="true"><small>K. KIM</small>KYUNGAE<small>2018</small></div><div><h3>경애의 마음</h3><p>전자책</p><div class="track" style="--progress:22%"><i></i></div></div><strong class="reading">22%</strong></div></div></section>
+<section><div class="section-head"><h2>완독 <span class="link">1</span></h2></div><div class="shelf"><div class="row"><div class="cover duck" aria-hidden="true"><small>S. HWANG</small>THE HEN<small>2000</small></div><div><h3>마당을 나온 암탉</h3><p>황선미</p></div><span class="arrow">›</span></div></div></section>
+</div><div class="nav"><span class=""><i aria-hidden="true">⌂</i>홈</span><span class=""><i class="glass" aria-hidden="true"></i>검색</span><span class=""><i class="bookmark" aria-hidden="true"></i>저장함</span><span class="active"><i aria-hidden="true">◎</i>마이페이지</span></div></div></section></div></main></body></html>
