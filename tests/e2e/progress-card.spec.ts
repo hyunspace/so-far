@@ -51,13 +51,21 @@ test("fits the viewport, with comfortable touch targets", async ({ page }, info)
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   expect(overflow).toBeLessThanOrEqual(0);
 
-  const controls = card.locator("button, input[type=text]");
-  const count = await controls.count();
-  expect(count).toBeGreaterThan(4);
-  for (let i = 0; i < count; i++) {
-    const box = await controls.nth(i).boundingBox();
-    expect(box!.height, `control ${i} height`).toBeGreaterThanOrEqual(43.5);
-    expect(box!.width, `control ${i} width`).toBeGreaterThanOrEqual(43.5);
+  const compactControls = [
+    card.getByRole("combobox", { name: "읽는 판본" }),
+    card.getByRole("textbox", { name: "독서 진도 숫자" }),
+    card.getByRole("button", { name: "책갈피 꽂기" }),
+  ];
+  for (const control of compactControls) {
+    const box = await control.boundingBox();
+    expect(box!.height).toBeCloseTo(32, 0);
+    expect(box!.width).toBeGreaterThanOrEqual(43.5);
+  }
+
+  for (const name of ["이전 페이지", "다음 페이지", "완독했어요"]) {
+    const box = await card.getByRole("button", { name }).boundingBox();
+    expect(box!.height).toBeGreaterThanOrEqual(43.5);
+    expect(box!.width).toBeGreaterThanOrEqual(43.5);
   }
 });
 
@@ -69,7 +77,7 @@ test("number, slider and buttons share one draft and nothing is saved until the 
   const slider = page.getByRole("slider", { name: "독서 진도" });
   const number = page.getByLabel("독서 진도 숫자");
   await expect(number).toHaveValue("128");
-  await expect(page.getByText(/저장된 책갈피 .*128쪽 · 40%/)).toBeVisible();
+  await expect(page.getByText(/저장된 책갈피 · 128쪽 · 40%/)).toBeVisible();
 
   await slider.fill("200");
   await expect(number).toHaveValue("200");
@@ -87,7 +95,7 @@ test("number, slider and buttons share one draft and nothing is saved until the 
   await slider.fill("200");
   await page.getByRole("button", { name: "책갈피 꽂기" }).click();
   await expect(page.getByText("책갈피를 꽂았어요")).toBeVisible();
-  await expect(page.getByText(/저장된 책갈피 .*200쪽 · 62%/)).toBeVisible();
+  await expect(page.getByText(/저장된 책갈피 · 200쪽 · 62%/)).toBeVisible();
   expect(await savedProgress(page)).toMatchObject({ currentPage: 200, currentPercent: 62 });
   await page.reload();
   await expect(number).toHaveValue("200");
@@ -99,7 +107,7 @@ test("a swipe on the card changes the draft but never the saved bookmark", async
   await page.goto(`/contents/${WORK}`);
   const stage = page.getByRole("group", { name: "좌우로 밀어 독서 진도 변경" });
   const box = (await stage.boundingBox())!;
-  const y = box.y + box.height / 2;
+  const y = box.y + box.height / 4;
 
   await page.mouse.move(box.x + box.width - 20, y);
   await page.mouse.down();
@@ -125,7 +133,7 @@ test("switching editions starts from zero without converting pages", async ({ pa
   await signIn(page, info.project.name);
   await savePage(page, 128);
   await page.goto(`/contents/${WORK}`);
-  await page.getByRole("radio", { name: /전자책/ }).click();
+  await page.getByRole("combobox", { name: "읽는 판본" }).selectOption({ label: "전자책 · English" });
   await expect(page.getByRole("slider")).toHaveValue("0");
   await expect(page.getByText(/자동으로 옮기지 않아요/)).toBeVisible();
   await shot(page, "edition", info.project.name);

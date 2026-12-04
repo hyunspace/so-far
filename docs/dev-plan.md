@@ -368,3 +368,26 @@ M0-9는 M1-3에서 인증 설계와 함께 구현한다(위 결정).
   - 로그인 상자는 개발 모드에서만 렌더(`isDevMockAllowed`), 운영에서는 로그인 안내 문구만. 실제 Google 로그인은 M4.
   - e2e는 개발 DB가 아닌 `so_far_test`에서 별도 dev 서버(3200 포트)로 실행하며 시작 시 마이그레이션·초기화·seed. Chrome은 설치된 것을 사용(브라우저 다운로드 없음). 통합 테스트와 e2e는 같은 DB를 쓰므로 동시에 실행하지 않는다.
 - 알려진 한계/후속: iOS Safari·Android Chrome 실기기 검증은 미실행(M2-9). 스와이프는 마우스 포인터로 검증했고 실제 터치 제스처는 실기기에서 확인 필요. `npm audit` 경고 4건(moderate)은 `drizzle-kit`의 개발용 하위 의존성 `esbuild`에서 오며 운영 코드에는 포함되지 않음(강제 업데이트는 하지 않음, drizzle-kit 업데이트 시 재확인). 홈/검색/온보딩 화면과 "N명이 함께 읽고 있어요" 같은 참여자 수는 M2-1 이후. 세로 책갈피 rail과 댓글 피드는 M2-B.
+
+### 2026-12-04 — M2-A 도서 헤더와 진도 카드 디자인 보정
+
+- 상태: 구현 완료. 작업 브랜치는 `feat/progress-card`.
+- 변경 파일: `src/app/contents/[contentId]/page.tsx`, `src/components/progress/ProgressCard.tsx`, `src/app/globals.css`, `tests/unit/ProgressCard.test.tsx`, `tests/e2e/progress-card.spec.ts`, `TASKS.md`.
+- 결정과 이유: 도서 제목을 굵게, 진도 숫자는 Georgia 보통 굵기로 표시한다. 판본 선택은 카드 제목 옆에 배치하고 네이티브 선택 목록에서 출판사를 포함한 전체 이름을 제공한다. 같은 언어·형식의 판본이 여러 개면 선택 영역에도 출판사를 표시한다. 이전·다음은 진도 숫자 양옆으로 옮겨 숫자 입력과 저장 버튼이 한 줄에 배치될 공간을 확보한다. 저장 판본이 다를 때만 저장 상태에 판본 정보를 표시하고, 완독 조작과 상태를 저장 정보 옆에 배치한다.
+- 검증: `npm test` 99건, `npm run test:integration` 114건, `npm run test:e2e` 21건 통과. 통합·E2E는 별도 임시 PostgreSQL에서 실행했다. Chrome 360·390·430px 스크린샷, 입력 및 버튼 터치 영역, 한·영 axe 검사 확인. `npm run typecheck`, `npm run build`, `git diff --check` 통과. 기본 lint는 기존 미추적 `.next-e2e/` 생성물을 검사해 실패했고 `npm run lint -- --ignore-pattern '.next-e2e/**'`는 통과했다.
+- 남은 검증: iOS Safari·Android Chrome에서 네이티브 판본 선택과 실제 터치 스와이프 확인(M2-9). 의존성, 설정, 마이그레이션 변경 없음.
+
+### 2026-12-04 — M2-A 버튼 높이 보정
+
+- `ProgressCard.tsx`와 `globals.css`에서 판본 선택·숫자 입력·저장 버튼의 표시 높이를 44px에서 36px로 조정했다. 터치 영역은 44px를 유지하고 카드 내부 세로 간격을 줄였다. 참여자 집계 및 헤더 표시는 M2-1 이후 범위다.
+- 검증: `npm test` 99건, `npm run test:integration` 114건, `npm run test:e2e` 21건 통과. Chrome 360px 화면 확인, 360·390·430px 터치 영역 및 한·영 axe 검사 통과. `npm run typecheck`, `npm run build`, `npm run lint -- --ignore-pattern '.next-e2e/**'`, `git diff --check` 통과. iOS Safari·Android Chrome 실기기 확인은 M2-9에 남아 있다.
+
+### 2026-12-04 — M2-A 진도 카드 세로 여백 조정
+
+- `ProgressCard.tsx`와 `globals.css`에서 카드 상하 패딩(19→12px), 숫자 영역 높이(122→110px), 힌트·슬라이더·저장 조작 주변 여백을 줄였다. 좌우 패딩과 버튼의 44px 터치 영역은 유지했다.
+- 검증: `npm test` 99건, `npm run test:integration` 114건, `npm run test:e2e` 21건 통과. Chrome 360px 스크린샷 확인. `npm run typecheck`, `npm run build`, `npm run lint -- --ignore-pattern '.next-e2e/**'`, `git diff --check` 통과. 실기기 확인은 M2-9에 남아 있다.
+
+### 2026-12-04 — M2-A 판본 선택·페이지 입력·저장 버튼 높이 추가 조정
+
+- `ProgressCard.tsx`와 `globals.css`에서 판본 선택, 페이지 입력, 저장 버튼의 표시 높이와 실제 영역을 32px로 맞췄다. 판본명이나 저장 문구가 여러 줄이면 높이가 늘어난다. 기존 44px 목표는 이전·다음과 완독 버튼에 적용한다. `tests/e2e/progress-card.spec.ts`에 컨트롤별 크기 확인을 반영했다.
+- 검증: `npm test` 99건, `npm run test:integration` 114건, `npm run test:e2e` 21건 통과. Chrome 360px 화면과 360·390·430px 크기 및 한·영 axe 검사 확인. `npm run typecheck`, `npm run build`, `npm run lint -- --ignore-pattern '.next-e2e/**'`, `git diff --check` 통과. 실기기 확인은 M2-9에 남아 있다.

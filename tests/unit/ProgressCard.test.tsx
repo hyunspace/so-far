@@ -230,7 +230,7 @@ describe("finishing a book", () => {
     await waitFor(() => expect(screen.getByText("완독")).toBeTruthy());
     expect(JSON.parse(fetchMock.mock.calls[0]![1].body)).toEqual({ editionId: "paper", completed: true, progressType: "PAGE" });
     expect(slider().value).toBe("320");
-    expect((screen.getByRole("button", { name: "완독했어요" }) as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.queryByRole("button", { name: "완독했어요" })).toBeNull();
     expect(saveButton().disabled).toBe(true);
   });
 });
@@ -238,27 +238,35 @@ describe("finishing a book", () => {
 describe("switching editions", () => {
   const two = { editions: [paper, ebook] };
 
-  it("offers the editions as a radio group with the current one checked", () => {
+  const editionSelect = () => screen.getByRole("combobox", { name: "읽는 판본" }) as HTMLSelectElement;
+
+  it("shows a short current edition with full labels in the picker", () => {
     renderCard(two);
-    const radios = screen.getAllByRole("radio");
-    expect(radios).toHaveLength(2);
-    expect(radios[0]!.getAttribute("aria-checked")).toBe("true");
-    expect(radios[1]!.getAttribute("aria-checked")).toBe("false");
+    expect(editionSelect().value).toBe("paper");
+    expect(screen.getByText("종이책 · 한국어")).toBeTruthy();
+    expect(screen.getByRole("option", { name: "종이책 · 한국어 · 민음사" })).toBeTruthy();
+    expect(screen.getByRole("option", { name: "전자책 · English" })).toBeTruthy();
+  });
+
+  it("keeps the publisher visible when two editions share their format and language", () => {
+    renderCard({ editions: [paper, { ...paper, id: "another-paper", publisher: "문학동네" }] });
+    expect(screen.getByText("종이책 · 한국어 · 민음사", { selector: "span" })).toBeTruthy();
   });
 
   it("starts the other edition from zero instead of converting pages, with a notice", async () => {
     renderCard(two);
-    await userEvent.click(screen.getAllByRole("radio")[1]!);
+    await userEvent.selectOptions(editionSelect(), "ebook");
     expect(slider().max).toBe("100");
     expect(slider().value).toBe("0");
     expect(screen.getByText(/자동으로 옮기지 않아요/)).toBeTruthy();
+    expect(screen.getByText("저장된 책갈피 · 종이책 · 한국어 · 민음사 · 128쪽 · 40%")).toBeTruthy();
     expect(saveButton().disabled).toBe(false);
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it("saves in the new edition's mode and restores the old value when switching back", async () => {
     renderCard(two);
-    await userEvent.click(screen.getAllByRole("radio")[1]!);
+    await userEvent.selectOptions(editionSelect(), "ebook");
     fireEvent.change(slider(), { target: { value: "12" } });
     respond(200, { progress: { editionId: "ebook", progressType: "PERCENT", currentPage: null, currentPercent: 12, status: "READING" } });
     await userEvent.click(saveButton());
@@ -266,7 +274,7 @@ describe("switching editions", () => {
     expect(JSON.parse(fetchMock.mock.calls[0]![1].body)).toEqual({ editionId: "ebook", progressType: "PERCENT", percent: 12 });
     await waitFor(() => expect(saveButton().disabled).toBe(true));
 
-    await userEvent.click(screen.getAllByRole("radio")[0]!);
+    await userEvent.selectOptions(editionSelect(), "paper");
     expect(slider().value).toBe("0");
   });
 });
@@ -299,7 +307,7 @@ describe("accessibility", () => {
     for (const name of ["독서 진도", "독서 진도 숫자", "이전 페이지", "다음 페이지", "책갈피 꽂기", "완독했어요"]) {
       expect(screen.getByRole(name.includes("숫자") ? "textbox" : name === "독서 진도" ? "slider" : "button", { name })).toBeTruthy();
     }
-    expect(screen.getByRole("radiogroup", { name: "읽는 판본" })).toBeTruthy();
+    expect(screen.getByRole("combobox", { name: "읽는 판본" })).toBeTruthy();
     expect(screen.getByRole("group", { name: "좌우로 밀어 독서 진도 변경" })).toBeTruthy();
   });
 

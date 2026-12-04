@@ -52,7 +52,7 @@ export default async function ThreadPage({ params }: PageProps<"/contents/[conte
           </div>
           <div>
             <div className="text-[11px] tracking-[0.04em] text-muted">{t("readingRoom")}</div>
-            <h1 className="my-[5px] text-[24px] tracking-[-1px]">{title}</h1>
+            <h1 className="my-[5px] text-[24px] font-bold tracking-[-1px]">{title}</h1>
             <p className="text-[13px] text-muted">{book.author}</p>
           </div>
         </div>

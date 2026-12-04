@@ -66,10 +66,16 @@ export function ProgressCard({ contentId, editions, saved: initialSaved }: Props
   const swipe = useRef<{ x: number; y: number; base: number } | null>(null);
 
   const percent = percentOf(mode, draft, edition.totalPages);
+  const editionSummary = (e: EditionOption) =>
+    [
+      t(`formats.${e.format}` as "formats.PAPER"),
+      e.language in LANGUAGES ? t(`languages.${e.language as "ko"}`) : e.language,
+    ].join(" · ");
   const editionLabel = (e: EditionOption) =>
-    [t(`formats.${e.format}` as "formats.PAPER"), e.language in LANGUAGES ? t(`languages.${e.language as "ko"}`) : e.language, e.publisher]
-      .filter(Boolean)
-      .join(" · ");
+    e.publisher ? `${editionSummary(e)} · ${e.publisher}` : editionSummary(e);
+  const selectedEditionLabel = editions.some(
+    (other) => other.id !== edition.id && other.format === edition.format && other.language === edition.language,
+  ) ? editionLabel(edition) : editionSummary(edition);
 
   function flip(delta: number) {
     if (delta === 0 || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
@@ -171,7 +177,7 @@ export function ProgressCard({ contentId, editions, saved: initialSaved }: Props
       : t("savedPercentValue", { percent: saved.currentPercent })
     : null;
   const savedLine = saved
-    ? [t("savedLabel"), editions.length > 1 && savedEdition ? editionLabel(savedEdition) : null, savedValue]
+    ? [t("savedLabel"), savedEdition && savedEdition.id !== editionId ? editionLabel(savedEdition) : null, savedValue]
         .filter(Boolean)
         .join(" · ")
     : t("noneSaved");
@@ -181,74 +187,87 @@ export function ProgressCard({ contentId, editions, saved: initialSaved }: Props
   return (
     <section
       aria-labelledby="progress-heading"
-      className="mx-5 mb-[22px] rounded-[18px] border border-line bg-paper p-[19px] shadow-[0_4px_20px_#34493f06]"
+      className="mx-5 mb-4 rounded-[18px] border border-line bg-paper px-[19px] py-3 shadow-[0_4px_20px_#34493f06]"
     >
-      <div className="flex items-center justify-between gap-2.5">
+      <div className="flex flex-wrap items-center justify-between gap-x-2.5 gap-y-1">
         <h2 id="progress-heading" className="text-[13px] font-semibold">
           {t("heading")}
         </h2>
-        {isCompleted && (
-          <span className="rounded-full bg-[#e5ecdf] px-2.5 py-1 text-[11px] font-semibold text-[#4d6648]">
-            {t("completed")}
-          </span>
+        {editions.length > 1 && (
+          <label className="relative ml-auto flex min-h-8 min-w-0 max-w-full items-center gap-2 rounded-md bg-[#f0f1eb] px-2.5 py-1 text-[12px] text-ink focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-green-text">
+            <span aria-hidden="true" className="min-w-0 wrap-anywhere">{selectedEditionLabel}</span>
+            <span aria-hidden="true" className="shrink-0 text-muted">⌄</span>
+            <select
+              aria-label={t("editionGroup")}
+              value={editionId}
+              disabled={saving}
+              onChange={(e) => selectEdition(e.target.value)}
+              className="absolute inset-0 size-full cursor-pointer opacity-0 disabled:cursor-default"
+            >
+              {editions.map((e) => (
+                <option key={e.id} value={e.id}>{editionLabel(e)}</option>
+              ))}
+            </select>
+          </label>
         )}
       </div>
-
-      {editions.length > 1 && (
-        <div role="radiogroup" aria-label={t("editionGroup")} className="mt-3 flex flex-wrap gap-1.5">
-          {editions.map((e) => (
-            <button
-              key={e.id}
-              type="button"
-              role="radio"
-              aria-checked={e.id === editionId}
-              onClick={() => selectEdition(e.id)}
-              className={`min-h-11 rounded-lg px-3 text-[12px] ${
-                e.id === editionId ? "bg-ink text-white" : "bg-[#f0f1eb] text-muted"
-              }`}
-            >
-              {editionLabel(e)}
-            </button>
-          ))}
-        </div>
-      )}
       {saved && saved.editionId !== editionId && (
         <p className="mt-2 text-[11px] leading-relaxed text-muted">{t("editionChangeNote")}</p>
       )}
 
-      <div
-        role="group"
-        aria-label={t("stageLabel")}
-        className="progress-stage"
-        onPointerDown={onPointerDown}
-        onPointerMove={onPointerMove}
-        onPointerUp={endSwipe}
-        onPointerCancel={endSwipe}
-        onLostPointerCapture={endSwipe}
-      >
-        <div className="sheets" aria-hidden="true" data-testid="sheets">
-          {leaves.map((leaf) => (
-            <div
-              key={leaf.key}
-              className={leaf.back ? "leaf leaf-back" : "leaf"}
-              style={{ animationDelay: `${leaf.delay}ms` }}
-              onAnimationEnd={() => setLeaves((c) => c.filter((l) => l.key !== leaf.key))}
-            />
-          ))}
-        </div>
-        <div className="progress-readout" aria-hidden="true">
-          <strong className="font-serif text-[44px] leading-none tracking-[-2px] text-[#405640] tabular-nums">
-            {draft}
-            <span className="text-[20px]">{mode === "PAGE" ? "p" : "%"}</span>
-          </strong>
-          <div className="mt-[7px] text-[11px] text-muted">
-            {mode === "PAGE"
-              ? t("readoutPage", { total: edition.totalPages ?? 0, percent })
-              : t("readoutPercent")}
+      <div className="relative mt-2">
+        <div
+          role="group"
+          aria-label={t("stageLabel")}
+          className="progress-stage"
+          onPointerDown={onPointerDown}
+          onPointerMove={onPointerMove}
+          onPointerUp={endSwipe}
+          onPointerCancel={endSwipe}
+          onLostPointerCapture={endSwipe}
+        >
+          <div className="sheets" aria-hidden="true" data-testid="sheets">
+            {leaves.map((leaf) => (
+              <div
+                key={leaf.key}
+                className={leaf.back ? "leaf leaf-back" : "leaf"}
+                style={{ animationDelay: `${leaf.delay}ms` }}
+                onAnimationEnd={() => setLeaves((c) => c.filter((l) => l.key !== leaf.key))}
+              />
+            ))}
+          </div>
+          <div className="progress-readout" aria-hidden="true">
+            <strong className="font-serif text-[44px] font-normal leading-none tracking-[-2px] text-[#405640] tabular-nums">
+              {draft}
+              <span className="text-[20px]">{mode === "PAGE" ? "p" : "%"}</span>
+            </strong>
+            <div className="mt-[7px] text-[11px] text-muted">
+              {mode === "PAGE"
+                ? t("readoutPage", { total: edition.totalPages ?? 0, percent })
+                : t("readoutPercent")}
+            </div>
           </div>
         </div>
+        <button
+          type="button"
+          aria-label={mode === "PAGE" ? t("previousPage") : t("previousPercent")}
+          disabled={draft <= 0}
+          onClick={() => step(-1)}
+          className="absolute left-1 top-1/2 grid size-11 -translate-y-1/2 place-items-center rounded-lg text-[20px] text-muted hover:bg-paper/70 disabled:opacity-40"
+        >
+          ‹
+        </button>
+        <button
+          type="button"
+          aria-label={mode === "PAGE" ? t("nextPage") : t("nextPercent")}
+          disabled={draft >= max}
+          onClick={() => step(1)}
+          className="absolute right-1 top-1/2 grid size-11 -translate-y-1/2 place-items-center rounded-lg text-[20px] text-muted hover:bg-paper/70 disabled:opacity-40"
+        >
+          ›
+        </button>
       </div>
-      <p className="mb-[15px] mt-2 text-center text-[10px] text-muted">{t("hint")}</p>
+      <p className="mb-2 mt-1.5 text-center text-[10px] text-muted">{t("hint")}</p>
 
       <input
         type="range"
@@ -266,22 +285,13 @@ export function ProgressCard({ contentId, editions, saved: initialSaved }: Props
         style={{ "--fill": `${(draft / max) * 100}%` } as React.CSSProperties}
         onChange={(e) => applyDraft(Number(e.target.value))}
       />
-      <div className="mb-[17px] flex justify-between text-[10px] text-muted">
+      <div className="mb-2 flex justify-between text-[10px] text-muted">
         <span>{t("start")}</span>
         <span>{t("end")}</span>
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-2.5">
-        <div className="flex items-center gap-1.5">
-          <button
-            type="button"
-            aria-label={mode === "PAGE" ? t("previousPage") : t("previousPercent")}
-            disabled={draft <= 0}
-            onClick={() => step(-1)}
-            className="grid size-11 place-items-center rounded-lg border border-line bg-white text-[18px] disabled:opacity-40"
-          >
-            ‹
-          </button>
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+        <div className="flex items-center gap-2">
           <input
             type="text"
             inputMode="numeric"
@@ -290,52 +300,48 @@ export function ProgressCard({ contentId, editions, saved: initialSaved }: Props
             value={text}
             onChange={(e) => onTyped(e.target.value)}
             onBlur={() => setText(String(draft))}
-            className="h-11 w-[72px] rounded-lg border border-line bg-white px-2 text-center font-semibold text-ink"
+            className="h-8 w-16 rounded-md border border-line bg-white px-2 text-center font-semibold text-ink"
           />
           <span className="min-w-12 text-[11px] text-muted">
             {mode === "PAGE" ? t("unitPage", { total: edition.totalPages ?? 0 }) : t("unitPercent")}
           </span>
-          <button
-            type="button"
-            aria-label={mode === "PAGE" ? t("nextPage") : t("nextPercent")}
-            disabled={draft >= max}
-            onClick={() => step(1)}
-            className="grid size-11 place-items-center rounded-lg border border-line bg-white text-[18px] disabled:opacity-40"
-          >
-            ›
-          </button>
         </div>
         <button
           type="button"
           onClick={saveBookmark}
           disabled={!canSave}
-          className="min-h-11 w-full rounded-[9px] bg-[#758a70] px-4 text-[12px] font-semibold text-white disabled:opacity-55"
+          className="ml-auto min-h-8 min-w-11 rounded-md bg-[#5e7458] px-3 py-1 text-[12px] font-semibold text-white disabled:opacity-55"
         >
           {saving ? t("saving") : t("save")}
         </button>
       </div>
 
-      <p className="mt-3 min-h-3.5 text-[11px] text-green-text">{savedLine}</p>
-      <div aria-live="polite" className="min-h-4 text-[11px]">
-        {saveState === "flash" && <span className="text-green-text">{t("savedFlash")}</span>}
-        {saveState === "error" && (
-          <span role="alert" className="text-[#a14d3f]">
-            {t("saveFailed")}
+      <div className="mt-1 flex items-center gap-2">
+        <div className="min-w-0 flex-1 py-2 text-[11px] text-green-text">
+          <p className="wrap-anywhere">{savedLine}</p>
+          <div aria-live="polite">
+            {saveState === "flash" && <p>{t("savedFlash")}</p>}
+          </div>
+        </div>
+        {isCompleted ? (
+          <span className="shrink-0 rounded-full bg-[#e5ecdf] px-2.5 py-1 text-[11px] font-semibold text-[#4d6648]">
+            {t("completed")}
           </span>
+        ) : (
+          <button
+            type="button"
+            onClick={markCompleted}
+            disabled={saving}
+            className="min-h-11 shrink-0 rounded text-[12px] text-green-text underline underline-offset-4 disabled:opacity-40"
+          >
+            {t("complete")}
+          </button>
         )}
       </div>
-
-      <div className="mt-1 flex items-center gap-3">
-        <button
-          type="button"
-          onClick={markCompleted}
-          disabled={saving || isCompleted}
-          className="min-h-11 text-[12px] text-[#5e7458] underline underline-offset-4 disabled:opacity-40 disabled:no-underline"
-        >
-          {t("complete")}
-        </button>
-        {isCompleted && <span className="text-[10px] text-muted">{t("completeHint")}</span>}
-      </div>
+      {saveState === "error" && (
+        <p role="alert" className="text-[11px] text-[#a14d3f]">{t("saveFailed")}</p>
+      )}
+      {isCompleted && <p className="text-[11px] text-muted">{t("completeHint")}</p>}
     </section>
   );
 }
