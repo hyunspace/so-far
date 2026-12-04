@@ -352,3 +352,19 @@ M0-9는 M1-3에서 인증 설계와 함께 구현한다(위 결정).
 - 결정/이유: 저장된 진도가 없는 것은 오류가 아니라 `{progress:null}`로 응답해 UI가 책갈피 설정을 유도할 수 있게 함. 저장은 단일 upsert 한 문장이라 실패 시 이전 값이 남고 경합에도 안전(동시 저장은 마지막 쓰기 우선). `started_at`은 최초 저장 시각으로 유지. 읽는 책 목록은 최근 갱신순 최대 50건(커서 페이지네이션은 목록이 커지면 도입).
 - M1 종료 상태: 백엔드 기반(스키마, 진도 규칙, 개발용 로그인·세션, `/me`, 도서 검색·등록·작품 검색, 진도 저장)이 완료됐다. 화면은 없다. 다음은 M2(첫 화면과 스포일러 게이트 구현).
 - 미구현/후속: 읽는 책 목록 페이지네이션, 진도 변경 이력(문서상 후속), 계정 삭제 시 진도 처리(M4 전 정책 확정).
+
+### 2026-12-04 — M2-A 책 페이지와 진도 카드
+
+- 상태: DONE(실기기 검증 제외). 브랜치 `feat/progress-card`(PR #3 병합 후 `main`에서 분기), 커밋 전.
+- 구현 및 변경 파일: `src/app/contents/[contentId]/page.tsx`(책 헤더 + 카드, 비로그인은 안내), `src/components/progress/ProgressCard.tsx`, `src/components/DevLogin.tsx`(개발 모드에서만 렌더), `src/lib/progress-ui.ts`, `src/lib/work-title.ts`, `src/server/auth/current-user.ts`, `src/app/globals.css`(책장 넘김 레이어, 슬라이더, 색 토큰), `src/i18n/messages/{ko,en}.json`, `playwright.config.ts`, `tests/e2e/{global-setup.ts,progress-card.spec.ts}`, `tests/unit/{progress-ui.test.ts,ProgressCard.test.tsx}`, `vitest.config.mts`, `.gitignore`, `package.json`.
+- 의존성(개발용, exact 고정): `jsdom`, `@testing-library/react`, `@testing-library/dom`, `@testing-library/user-event`, `@playwright/test`, `@axe-core/playwright`. 운영 코드 의존성 추가 없음.
+- 검증(실행·성공): `npm test` 98건(신규 35건: 순수 로직 11, 컴포넌트 24) / `npm run test:integration` 114건 / **`npm run test:e2e` 21건**(Chrome 에뮬레이션 360·390·430px × 7개 시나리오) / `lint`, `typecheck`, `build` 통과 / 스키마 drift 없음 / 스크린샷으로 한국어·영어 화면과 가장 좁은 360px 직접 확인.
+- e2e가 증명한 것: 가로 넘침 없음, 카드의 모든 버튼·입력이 44px 이상, 숫자·슬라이더·이전/다음 버튼이 하나의 draft를 공유, **저장 전에는 서버 진도가 바뀌지 않고 새로고침하면 원래 값**, 책갈피 저장 후 서버와 새로고침에서 유지, 카드 스와이프(마우스 포인터)가 draft만 바꾸고 저장 진도는 불변, `prefers-reduced-motion`에서 책장 레이어 없음, 판본 전환 시 0에서 시작·자동 변환 안내, 한국어·영어 모두 axe 접근성 위반 0건.
+- 발견·수정: (1) axe가 프로토타입의 연한 회색·녹색 글자색의 대비 부족(3.3:1)을 잡아 AA 기준(4.5:1) 이상으로 글자색만 조정(`--color-muted` #858981→#666b62, 저장 안내용 `--color-green-text` #5a7355 추가, 장식용 색은 유지). (2) 표지의 한글 제목이 글자마다 세로로 쪼개져 자간·줄바꿈 수정. (3) 저장 버튼이 어정쩡하게 걸려 전체 폭으로 변경.
+- 결정/이유:
+  - 모드는 판본에서 결정: 전체 페이지 수가 있으면 PAGE, 없으면 PERCENT(C-02 확정안). 판본이 여러 개면 판본 선택을 보여 주고(프로토타입의 종이책/전자책 탭을 대체), 전환 시 쪽수를 자동 변환하지 않고 해당 판본에 저장된 값 또는 0에서 시작.
+  - draft/saved 상태 분리: 저장 성공 시 서버 응답이 saved가 되고, 저장 실패 시 saved와 draft를 그대로 둔 채 재시도 안내. 저장 중에는 버튼을 비활성화해 중복 전송 방지.
+  - 책장 넘김은 `transform/opacity`만 사용하고 레이어를 최대 28개로 제한, 변화량에 따라 최대 7장.
+  - 로그인 상자는 개발 모드에서만 렌더(`isDevMockAllowed`), 운영에서는 로그인 안내 문구만. 실제 Google 로그인은 M4.
+  - e2e는 개발 DB가 아닌 `so_far_test`에서 별도 dev 서버(3200 포트)로 실행하며 시작 시 마이그레이션·초기화·seed. Chrome은 설치된 것을 사용(브라우저 다운로드 없음). 통합 테스트와 e2e는 같은 DB를 쓰므로 동시에 실행하지 않는다.
+- 알려진 한계/후속: iOS Safari·Android Chrome 실기기 검증은 미실행(M2-9). 스와이프는 마우스 포인터로 검증했고 실제 터치 제스처는 실기기에서 확인 필요. `npm audit` 경고 4건(moderate)은 `drizzle-kit`의 개발용 하위 의존성 `esbuild`에서 오며 운영 코드에는 포함되지 않음(강제 업데이트는 하지 않음, drizzle-kit 업데이트 시 재확인). 홈/검색/온보딩 화면과 "N명이 함께 읽고 있어요" 같은 참여자 수는 M2-1 이후. 세로 책갈피 rail과 댓글 피드는 M2-B.

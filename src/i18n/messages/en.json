@@ -5,5 +5,59 @@
   },
   "Notice": {
     "editionDifference": "Reading progress can differ across editions and languages. Spoiler protection may not catch every spoiler."
+  },
+  "Progress": {
+    "heading": "My bookmark",
+    "editionGroup": "Edition you are reading",
+    "formats": {
+      "PAPER": "Paperback",
+      "EBOOK": "eBook",
+      "OTHER": "Other"
+    },
+    "languages": {
+      "ko": "한국어",
+      "en": "English"
+    },
+    "stageLabel": "Swipe sideways to change your reading progress",
+    "hint": "Swipe sideways to turn the pages",
+    "readoutPage": "of {total} pages · {percent}%",
+    "readoutPercent": "Reading progress",
+    "sliderLabel": "Reading progress",
+    "sliderValuePage": "Page {value} of {total}, {percent}%",
+    "sliderValuePercent": "{value}%",
+    "numberLabel": "Reading progress number",
+    "unitPage": "/ {total} p",
+    "unitPercent": "%",
+    "start": "Start",
+    "end": "End",
+    "previousPage": "Previous page",
+    "nextPage": "Next page",
+    "previousPercent": "Lower by 1%",
+    "nextPercent": "Raise by 1%",
+    "save": "Place bookmark",
+    "saving": "Saving…",
+    "savedLabel": "Saved bookmark",
+    "savedPageValue": "p. {page} · {percent}%",
+    "savedPercentValue": "{percent}%",
+    "noneSaved": "No bookmark yet. Choose how far you have read and place one.",
+    "savedFlash": "Bookmark placed",
+    "saveFailed": "Could not save. Your previous bookmark is unchanged. Please try again.",
+    "editionChangeNote": "Switching editions means setting your progress again for this edition. Page numbers are not carried over.",
+    "complete": "I finished it",
+    "completed": "Finished",
+    "completeHint": "To undo finishing, place a bookmark at a lower progress.",
+    "signInPrompt": "Sign in to place a bookmark and read the conversation."
+  },
+  "Thread": {
+    "backHome": "Home",
+    "readingRoom": "THE READING ROOM",
+    "readTogether": "READ TOGETHER"
+  },
+  "Dev": {
+    "title": "Developer sign-in",
+    "hint": "Shown only in local development. Seed users: alice, bob, carol",
+    "nickname": "Nickname",
+    "submit": "Sign in",
+    "failed": "Could not sign in."
   }
 }

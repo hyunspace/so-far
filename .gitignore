@@ -8,6 +8,8 @@ next-env.d.ts
 
 # testing
 /coverage
+/test-results/
+/playwright-report/
 
 # env files: only the example is committed
 .env
