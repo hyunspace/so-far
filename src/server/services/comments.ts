@@ -1,6 +1,6 @@
 import { and, asc, eq, isNull, sql } from "drizzle-orm";
 import type { ReaderProgress } from "@/lib/progress";
-import { evaluateVisibility, type ModerationStatus, type Visibility } from "@/lib/visibility";
+import { evaluateVisibility, isModerated, type ModerationStatus, type Visibility } from "@/lib/visibility";
 import type { Database } from "../db/client";
 import { bookEditions, commentLikes, comments, users } from "../db/schema";
 import { getProgress } from "./progress";
@@ -263,4 +263,34 @@ export async function listReplies(
         : null,
     hasSavedProgress: reader !== null,
   };
+}
+
+export type RevealResult =
+  | { ok: true; status: "REVEALED"; comment: CommentDto }
+  | { ok: true; status: "MODERATED"; id: string }
+  | { ok: false; code: "NOT_FOUND" | "PROGRESS_REQUIRED" };
+
+// Explicit "show spoiler". Nothing is stored: every call re-checks the current
+// state and answers once. The progress gate is the only thing the reader may
+// override. Operator hiding is never overridden: the answer is the status
+// alone, with no body, image, translation or edition. A reply is judged on its
+// own, so it opens even while its parent is hidden.
+export async function revealComment(
+  db: Database,
+  userId: string,
+  commentId: string,
+): Promise<RevealResult> {
+  const [row] = await baseQuery(db).where(
+    and(eq(comments.id, commentId), isNull(comments.deletedAt)),
+  );
+  if (!row) return { ok: false, code: "NOT_FOUND" };
+
+  if (isModerated(row.moderationStatus as ModerationStatus)) {
+    return { ok: true, status: "MODERATED", id: row.id };
+  }
+  // Without a saved bookmark the reader has no position to compare against.
+  if (!(await getProgress(db, userId, row.contentId))) {
+    return { ok: false, code: "PROGRESS_REQUIRED" };
+  }
+  return { ok: true, status: "REVEALED", comment: toCommentDto(row, { kind: "VISIBLE" }) };
 }
