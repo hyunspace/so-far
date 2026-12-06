@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
 import { DevLogin } from "@/components/DevLogin";
-import { ProgressCard } from "@/components/progress/ProgressCard";
+import { ThreadBody } from "@/components/ThreadBody";
 import { contentNoSchema } from "@/lib/schemas";
 import { pickTitle } from "@/lib/work-title";
 import { isDevMockAllowed } from "@/server/auth/env";
@@ -61,7 +61,7 @@ export default async function ThreadPage({ params }: PageProps<"/contents/[conte
       </header>
 
       {user ? (
-        <ProgressCard
+        <ThreadBody
           contentNo={book.contentNo}
           editions={book.editions.map((e) => ({
             id: e.id,
@@ -81,15 +81,16 @@ export default async function ThreadPage({ params }: PageProps<"/contents/[conte
                 }
               : null
           }
-        />
+        >
+          <p className="mx-6 mb-5 text-[10px] leading-relaxed text-muted">{tn("editionDifference")}</p>
+        </ThreadBody>
       ) : (
         <>
           <p className="mx-6 mb-4 text-[13px] text-muted">{(await getTranslations("Progress"))("signInPrompt")}</p>
           {isDevMockAllowed() && <DevLogin />}
+          <p className="mx-6 mb-5 text-[10px] leading-relaxed text-muted">{tn("editionDifference")}</p>
         </>
       )}
-
-      <p className="mx-6 mb-5 text-[10px] leading-relaxed text-muted">{tn("editionDifference")}</p>
     </main>
   );
 }

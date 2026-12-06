@@ -32,6 +32,8 @@ interface Props {
   contentNo: number;
   editions: EditionOption[];
   saved: SavedProgress | null;
+  // Called with the server's answer after each successful save.
+  onSaved?: (progress: SavedProgress) => void;
 }
 
 type SaveState = "idle" | "saving" | "flash" | "error";
@@ -42,7 +44,7 @@ const MAX_LEAVES_ON_SCREEN = 28;
 // Three values are kept apart on purpose: `draft` is what the person is editing,
 // `saved` is what the server holds (changed only by an explicit save), and the
 // thread's scroll position (a later feature) never touches either.
-export function ProgressCard({ contentNo, editions, saved: initialSaved }: Props) {
+export function ProgressCard({ contentNo, editions, saved: initialSaved, onSaved }: Props) {
   const t = useTranslations("Progress");
   const [saved, setSaved] = useState(initialSaved);
   const [editionId, setEditionId] = useState(initialSaved?.editionId ?? editions[0]!.id);
@@ -153,6 +155,7 @@ export function ProgressCard({ contentNo, editions, saved: initialSaved }: Props
       const { progress } = (await res.json()) as { progress: SavedProgress };
       // The server's answer, not the draft, becomes the saved bookmark.
       setSaved(progress);
+      onSaved?.(progress);
       after?.(progress);
       setSaveState("flash");
     } catch {
